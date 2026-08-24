@@ -657,7 +657,10 @@ function load(){
 function migrate(s){
   if (!Array.isArray(s.sheets)) s.sheets = [];   // registre des fiches imprimées
   if (!s.sheetSeq) s.sheetSeq = 1;               // compteur d'identifiants
-  if (!s.sync) s.sync = { url:'', lastSync:0 };  // synchronisation multi-appareils
+  if (!s.sync) s.sync = { url: undefined, lastSync: 0 }; // synchronisation multi-appareils
+  // adresse familiale par défaut : appliquée seulement si jamais définie
+  // (une chaîne vide '' = désactivée volontairement par le parent)
+  if (s.sync.url === undefined || s.sync.url === null) s.sync.url = defaultSyncUrl();
   if (!s.ota) s.ota = { folderId:'', apiKey:'' };// mises à jour automatiques (clé partagée par sync)
   (s.profiles||[]).forEach(p => {
     if (!('pendingPaper' in p)) p.pendingPaper = null; // récompense fiche en attente de célébration
@@ -853,7 +856,20 @@ const ERROR_OK = [
      accessoires = union ; le reste suit le profil le plus récemment actif.
    ═════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = '3.3.0';
+const APP_VERSION = '3.4.0';
+
+/* Adresse de synchronisation familiale par défaut, gravée au build
+   (encodée pour ne pas traîner en clair dans le code source public ;
+   ce n'est PAS un chiffrement — juste une discrétion anti-robots).
+   Un appareil neuf est ainsi synchronisé sans aucune configuration.
+   Modifiable/effaçable à tout moment dans l'espace parents. */
+const DEFAULT_SYNC_B64 = 'aHR0cHM6Ly9lY29sZS1hdmVudHVyZS1kZWZhdWx0LXJ0ZGIuZXVyb3BlLXdlc3QxLmZpcmViYXNlZGF0YWJhc2UuYXBwL2ZhbWlsbGUtVHVjb25uYWlzNyEuanNvbg==';
+function defaultSyncUrl(){
+  try {
+    if (!DEFAULT_SYNC_B64 || DEFAULT_SYNC_B64.indexOf('__') === 0) return '';
+    return atob(DEFAULT_SYNC_B64);
+  } catch(e){ return ''; }
+}
 
 function deviceId(){
   if (!S.deviceId) { S.deviceId = 'd' + Math.random().toString(36).slice(2, 10); save(); }
@@ -3608,9 +3624,22 @@ async function boot(){
     // si l'état local est en avance sur save.json, on publie (différé)
     if (S.setupDone && !statesEqual(S, remote)) ASync.schedule('boot');
   } else {
-    if (!S.setupDone) renderSetup();
-    else renderHome();
-    Sync.run('boot');
+    if (!S.setupDone){
+      renderSetup();
+      // Adresse gravée par défaut : un appareil neuf tente de récupérer la
+      // progression familiale tout seul, sans bloquer l'affichage.
+      if (Sync.configured()){
+        $('setup-sync-status').textContent = 'Recherche d’une progression existante…';
+        Sync.run('boot').then(() => {
+          $('setup-sync-status').textContent = S.setupDone ? '' :
+            'Aucune progression trouvée : créez les profils ci-dessus.';
+          if (S.setupDone) renderHome();
+        });
+      }
+    } else {
+      renderHome();
+      Sync.run('boot');
+    }
   }
   window.addEventListener('online', () => { syncNow('online'); OTA.check(); });
   document.addEventListener('visibilitychange', () => {

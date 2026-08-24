@@ -1,8 +1,8 @@
-/* Service worker École Aventure v3.3.0
+/* Service worker École Aventure v3.4.0
    Stratégie "réseau d'abord, cache en secours" :
    - en ligne (wi-fi) : on sert la version fraîche → mises à jour automatiques ;
    - hors-ligne : on sert la copie en cache → l'app marche toujours. */
-const CACHE = 'ecole-aventure-v3.3.0';
+const CACHE = 'ecole-aventure-v3.4.0';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
