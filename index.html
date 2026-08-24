@@ -482,6 +482,24 @@ select,input[type=text],input[type=number]{
       <p class="small muted" style="margin-top:8px">« Mission du jour » = fiche multi-matières construite à partir des révisions dues. Le corrigé sort sur une page séparée.</p>
     </div>
     <div class="card parent-section">
+      <h3>🔊 Voix de lecture</h3>
+      <p class="small muted">Réglage propre à CET appareil. Astuce iPad/iPhone : dans Réglages → Accessibilité →
+      Contenu énoncé → Voix → Français, téléchargez une voix « améliorée » (ex. Thomas) — elle apparaîtra ici
+      et sera bien plus naturelle.</p>
+      <div class="parent-grid">
+        <div>
+          <label class="plabel">Voix française</label>
+          <select id="voice-fr"></select>
+          <button class="big-btn ghost" style="width:100%;margin-top:8px;font-size:20px;min-height:52px" id="btn-voice-test-fr">Écouter 🔊</button>
+        </div>
+        <div>
+          <label class="plabel">Voix anglaise</label>
+          <select id="voice-en"></select>
+          <button class="big-btn ghost" style="width:100%;margin-top:8px;font-size:20px;min-height:52px" id="btn-voice-test-en">Listen 🔊</button>
+        </div>
+      </div>
+    </div>
+    <div class="card parent-section">
       <h3>☁️ Synchronisation multi-appareils</h3>
       <p class="small muted" id="sync-status"></p>
       <label class="plabel">Adresse de synchronisation (URL Firebase se terminant par <b>.json</b>)</label>
@@ -493,6 +511,19 @@ select,input[type=text],input[type=number]{
       <p class="small muted" style="margin-top:8px">Collez la même adresse sur chaque appareil (voir le guide de mise en ligne).
       La progression se fusionne automatiquement à chaque ouverture, fin de mission et retour du wi-fi.
       Sans réseau, tout continue de fonctionner normalement.</p>
+    </div>
+    <div class="card parent-section" id="ota-card">
+      <h3>⬆️ Mises à jour automatiques</h3>
+      <p class="small muted" id="ota-status">—</p>
+      <label class="plabel">Clé API Google (une seule fois, voir le guide)</label>
+      <input type="text" id="ota-key" placeholder="AIza…" autocomplete="off" autocapitalize="off">
+      <div class="row" style="margin-top:10px;flex-wrap:wrap">
+        <button class="big-btn grow" style="font-size:22px" id="btn-ota-save">Enregistrer ✓</button>
+        <button class="big-btn alt grow" style="font-size:22px" id="btn-ota-check">Vérifier maintenant 🔄</button>
+      </div>
+      <p class="small muted" style="margin-top:8px">Avec cette clé, l'app va chercher les nouvelles versions publiées
+      par Claude dans votre dossier Google Drive « École Aventure — Mises à jour », dès qu'il y a du réseau.
+      La clé se propage aux autres appareils par la synchronisation.</p>
     </div>
     <div class="card parent-section">
       <h3>💾 Sauvegarde</h3>
@@ -627,6 +658,7 @@ function migrate(s){
   if (!Array.isArray(s.sheets)) s.sheets = [];   // registre des fiches imprimées
   if (!s.sheetSeq) s.sheetSeq = 1;               // compteur d'identifiants
   if (!s.sync) s.sync = { url:'', lastSync:0 };  // synchronisation multi-appareils
+  if (!s.ota) s.ota = { folderId:'', apiKey:'' };// mises à jour automatiques (clé partagée par sync)
   (s.profiles||[]).forEach(p => {
     if (!('pendingPaper' in p)) p.pendingPaper = null; // récompense fiche en attente de célébration
     if (!('touched' in p)) p.touched = 0;              // horodatage d'activité (fusion de sync)
@@ -652,36 +684,75 @@ function showScreen(id){
   window.scrollTo(0,0);
 }
 
-/* ---------- Audio : speechSynthesis avec repli visuel ---------- */
+/* ---------- Audio : speechSynthesis avec repli visuel ----------
+   Choix de voix soigné (les appareils proposent souvent plusieurs voix de
+   qualités très inégales) :
+   • fr-FR prioritaire sur fr-CA / fr-BE (accent attendu par les enfants) ;
+   • les voix « compact » d'iOS (robotiques, hachées) sont pénalisées ;
+   • les voix « enhanced / premium » téléchargées sont favorisées ;
+   • le parent peut imposer une voix par appareil (réglage local, non
+     synchronisé : les voix diffèrent d'un appareil à l'autre).
+   Anti-hachure iOS : parler immédiatement après cancel() coupe le début
+   de la phrase → petit délai de 80 ms. */
 const Voice = (function(){
-  let frVoice = null, enVoice = null, ready = false;
   const synth = window.speechSynthesis || null;
-  function pickVoices(){
-    if (!synth) return;
-    const vs = synth.getVoices() || [];
-    frVoice = vs.find(v => /^fr[-_]/i.test(v.lang)) || vs.find(v => /fr/i.test(v.lang)) || null;
-    enVoice = vs.find(v => /^en[-_]/i.test(v.lang)) || vs.find(v => /en/i.test(v.lang)) || null;
-    ready = true;
+  const PREF_KEY = 'ea_voix_appareil'; // {fr:voiceURI, en:voiceURI} local à l'appareil
+  let voices = [];
+  function refresh(){ voices = (synth && synth.getVoices()) || []; }
+  if (synth) { refresh(); synth.onvoiceschanged = refresh; }
+  function getPref(){ try { return JSON.parse(Store.get(PREF_KEY) || '{}'); } catch(e){ return {}; } }
+  function setPref(lang, uri){
+    const p = getPref(); if (uri) p[lang] = uri; else delete p[lang];
+    Store.set(PREF_KEY, JSON.stringify(p));
   }
-  if (synth) { pickVoices(); synth.onvoiceschanged = pickVoices; }
+  function score(v, lang){
+    const L = String(v.lang || '').toLowerCase().replace('_','-');
+    let s = 0;
+    if (lang === 'fr'){
+      if (L === 'fr-fr') s += 100;
+      else if (L.indexOf('fr') === 0) s += 30;   // fr-CA etc. : seulement à défaut
+      else return -1;
+    } else {
+      if (L === 'en-us' || L === 'en-gb') s += 100;
+      else if (L.indexOf('en') === 0) s += 40;
+      else return -1;
+    }
+    const id = ((v.voiceURI || '') + ' ' + (v.name || '')).toLowerCase();
+    if (id.indexOf('compact') >= 0) s -= 60;            // voix robotiques iOS
+    if (/premium|enhanced|améliorée|amelioree|plus\b/.test(id)) s += 30;
+    if (/thomas|audrey|marie|aur[ée]lie|daniel|samantha|karen|serena|moira/.test(id)) s += 10;
+    if (v.localService) s += 5;
+    return s;
+  }
+  function list(lang){
+    refresh();
+    return voices.filter(v => score(v, lang) >= 0).sort((a,b) => score(b,lang) - score(a,lang));
+  }
+  function best(lang){
+    const pref = getPref()[lang];
+    if (pref){ refresh(); const v = voices.find(x => x.voiceURI === pref); if (v) return v; }
+    return list(lang)[0] || null;
+  }
   function speak(text, lang){
     if (!synth) return false;
-    if (!ready) pickVoices();
-    const v = (lang === 'en') ? enVoice : frVoice;
-    if (!v && lang === 'en' && !enVoice) return false; // pas de voix EN → repli visuel
+    const wanted = (lang === 'en') ? 'en' : 'fr';
+    const v = best(wanted);
+    if (!v && wanted === 'en') return false; // pas de voix EN → repli visuel
     try {
       synth.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      if (v) u.voice = v;
-      u.lang = v ? v.lang : (lang === 'en' ? 'en-US' : 'fr-FR');
-      u.rate = 0.92; u.pitch = 1.1;
-      const c = $('ex-consigne');
-      if (c) { c.classList.add('speaking'); u.onend = () => c.classList.remove('speaking'); }
-      synth.speak(u);
+      setTimeout(() => {
+        const u = new SpeechSynthesisUtterance(text);
+        if (v) u.voice = v;
+        u.lang = v ? v.lang : (wanted === 'en' ? 'en-US' : 'fr-FR');
+        u.rate = 0.95; u.pitch = 1.05;
+        const c = $('ex-consigne');
+        if (c) { c.classList.add('speaking'); u.onend = () => c.classList.remove('speaking'); }
+        try { synth.speak(u); } catch(e){}
+      }, 80);
       return true;
     } catch(e){ return false; }
   }
-  return { speak, hasFr: () => !!frVoice || !!synth, hasEn: () => !!enVoice };
+  return { speak, list, best, getPref, setPref };
 })();
 EA.Voice = Voice;
 
@@ -782,7 +853,7 @@ const ERROR_OK = [
      accessoires = union ; le reste suit le profil le plus récemment actif.
    ═════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '3.3.0';
 
 function deviceId(){
   if (!S.deviceId) { S.deviceId = 'd' + Math.random().toString(36).slice(2, 10); save(); }
@@ -900,6 +971,314 @@ const Sync = EA.Sync = {
       if ($('scr-home').classList.contains('active') && S.setupDone) renderHome();
       else if ($('scr-map').classList.contains('active') && activeProfile()) renderMap();
       else if ($('scr-parent').classList.contains('active')) { renderDashboard(); renderSheetsPending(); }
+    }
+  },
+};
+/* ═════════════════════════════════════════════════════════════
+   MODE « PAGE CLAUDE.AI » (artifact) — sync par fichier save.json
+   — Quand le jeu tourne comme page hébergée sur claude.ai, la
+     progression est publiée dans un fichier save.json attaché à la
+     page (publication « files » : l'appareil qui publie ne se
+     recharge pas ; les autres vues se rechargent et récupèrent la
+     dernière sauvegarde).
+   — Fusion : au démarrage, save.json distant + localStorage local
+     passent par mergeStates (aucune perte). Conflit de publication =
+     normal : la vue se recharge vers la version gagnante et la
+     fusion au redémarrage réconcilie tout.
+   — Lecture seule (appareil non connecté au compte claude.ai) :
+     le jeu reste 100 % jouable en local, un message doux l'indique
+     dans l'espace parents.
+   ═════════════════════════════════════════════════════════════ */
+
+let MODE_ARTIFACT = false; // fixé au démarrage (boot) : window.claude peut être injecté après le parse
+function detectArtifactMode(){
+  MODE_ARTIFACT = !!(window.claude && typeof window.claude.use === 'function');
+  return MODE_ARTIFACT;
+}
+
+/* Compare le contenu utile de deux états (ignore les champs locaux) */
+function statePayload(s){
+  const p = JSON.parse(JSON.stringify(s));
+  delete p.activeProfile; delete p.sync; delete p.deviceId; delete p.syncedAt; delete p.syncedBy;
+  return p;
+}
+function statesEqual(a, b){
+  if (!a || !b) return false;
+  return JSON.stringify(statePayload(a)) === JSON.stringify(statePayload(b));
+}
+
+const ASync = EA.ASync = {
+  ns: null, readonly: false, timer: null, backoff: 0,
+  state: { last: 'jamais', lastTime: 0 },
+
+  async init(){
+    if (!MODE_ARTIFACT || this.ns) return this.ns;
+    try { this.ns = await window.claude.use('artifact'); } catch(e){ this.ns = null; }
+    return this.ns;
+  },
+
+  /* save.json de la version que cette vue a chargée (404 = pas encore créé) */
+  async fetchRemote(){
+    try {
+      const r = await fetch('./save.json', { cache: 'no-store' });
+      if (!r.ok) return null;
+      const txt = await r.text();
+      const data = txt ? JSON.parse(txt) : null;
+      return (data && data.v && Array.isArray(data.profiles)) ? data : null;
+    } catch(e){ return null; }
+  },
+
+  /* publication différée (1,5 s) : regroupe les changements rapprochés */
+  schedule(reason){
+    if (!MODE_ARTIFACT || this.readonly) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.publishNow(reason), 1500 + this.backoff);
+  },
+
+  async publishNow(reason){
+    if (!MODE_ARTIFACT) return false;
+    await this.init();
+    if (!this.ns){ this.state.last = 'indisponible sur cette vue'; updateSyncUi(); return false; }
+    const payload = statePayload(S);
+    payload.syncedAt = now();
+    try {
+      await this.ns.publish({ 'save.json': JSON.stringify(payload) });
+      this.state.last = 'ok'; this.state.lastTime = now(); this.backoff = 0;
+      S.lastArtifactSync = now(); save();
+    } catch(e){
+      const c = e && e.code;
+      if (c === 'conflict'){
+        // un autre appareil a publié d'abord : la vue va se recharger vers la
+        // version gagnante ; la fusion au redémarrage réconciliera nos données
+        // (elles sont en sécurité dans localStorage). Rien d'autre à faire.
+        this.state.last = 'conflit — fusion au rechargement';
+      } else if (c === 'not_writer' || c === 'not_granted' || c === 'capability_disabled'
+              || c === 'consent_required' || c === 'not_declared'){
+        this.readonly = true;
+        this.state.last = 'lecture seule (appareil non connecté au compte)';
+      } else if (c === 'rate_limited'){
+        this.backoff = 60000; this.state.last = 'ralenti — nouvel essai bientôt';
+        this.schedule('rate');
+      } else if (c === 'upstream_error'){
+        this.state.last = 'service indisponible — nouvel essai bientôt';
+        this.backoff = 15000; this.schedule('retry'); this.backoff = 0;
+      } else {
+        this.state.last = 'erreur (' + (c || (e && e.message) || '?') + ')';
+      }
+    }
+    updateSyncUi();
+    return this.state.last === 'ok';
+  },
+
+  describe(){
+    if (this.readonly) return 'Lecture seule : la progression reste sur cet appareil. Pour synchroniser, ouvrez le jeu en étant connecté à votre compte claude.ai.';
+    const when = S.lastArtifactSync ? new Date(S.lastArtifactSync).toLocaleString('fr-FR') : 'jamais';
+    return `Synchronisation par la page claude.ai — dernière sauvegarde partagée : ${when} (état : ${this.state.last}).`;
+  },
+};
+
+/* Point d'entrée unique pour tous les déclencheurs de sync de l'app */
+function syncNow(reason){
+  if (MODE_ARTIFACT) ASync.schedule(reason);
+  else Sync.run(reason);
+}
+function updateSyncUi(){
+  const st = $('sync-status');
+  if (st) st.textContent = (MODE_ARTIFACT ? ASync.describe() : Sync.describe()) + '  ·  App v' + APP_VERSION;
+}
+
+/* ---------- Reprise de mission après rechargement ----------
+   Une publication d'un autre appareil recharge cette vue ; si une mission
+   était en cours, on la restaure à l'exercice près (sessionStorage). */
+const MISSION_KEY = 'ea_mission_en_cours';
+function stashMission(){
+  try {
+    if (Mission) sessionStorage.setItem(MISSION_KEY, JSON.stringify({
+      skillId: Mission.skill.id, exercises: Mission.exercises,
+      idx: Mission.idx, ok: Mission.ok, profile: S.activeProfile,
+    }));
+  } catch(e){}
+}
+function clearMissionStash(){ try { sessionStorage.removeItem(MISSION_KEY); } catch(e){} }
+function resumeMissionIfAny(){
+  try {
+    const raw = sessionStorage.getItem(MISSION_KEY);
+    if (!raw) return false;
+    const m = JSON.parse(raw);
+    const skill = SKILL_BY_ID[m.skillId];
+    const prof = S.profiles.find(x => x.id === m.profile);
+    if (!skill || !prof || !Array.isArray(m.exercises) || m.idx >= m.exercises.length) { clearMissionStash(); return false; }
+    S.activeProfile = prof.id; P = prof;
+    document.body.dataset.theme = P.theme;
+    document.body.classList.toggle('prelecteur', Engine.band(P) === 'pre');
+    Mission = { skill, exercises: m.exercises, idx: m.idx, ok: m.ok, errors: 0, tries: 0 };
+    showScreen('scr-mission');
+    renderExercise();
+    return true;
+  } catch(e){ clearMissionStash(); return false; }
+}
+/* ═════════════════════════════════════════════════════════════
+   MISES À JOUR AUTOMATIQUES (version hébergée / fichier)
+   — L'app installée (GitHub Pages + service worker = lancement 100 %
+     hors-ligne) vérifie, à chaque ouverture connectée, un dossier
+     Google Drive public contenant des fichiers « ota-X.Y.Z.json »
+     ({v, html}). Claude en publie un nouveau à chaque amélioration,
+     directement depuis la conversation (connecteur Drive).
+   — Nouvelle version → téléchargée en silence → activée au prochain
+     lancement (l'app se réécrit via document.write AVANT tout rendu).
+   — Sans réseau, sans clé API ou en mode page claude.ai : inactif,
+     zéro impact. Intégrité : version supérieure + sceau
+     ECOLE_AVENTURE_OTA_OK présent dans le code téléchargé.
+   ═════════════════════════════════════════════════════════════ */
+
+const OTA_PKG_KEY = 'ea_ota_pkg';
+const OTA_DEFAULT_FOLDER = '1WatDAPstpABrORJGbwXGEL87T-z69MUC'; // injecté au build
+const OTA_SEAL = 'ECOLE_AVENTURE_OTA_OK'; // présent tel quel dans tout vrai build (cette ligne même)
+
+function cmpVer(a, b){
+  const pa = String(a||'').split('.').map(Number), pb = String(b||'').split('.').map(Number);
+  for (let i=0;i<3;i++){ const d = (pa[i]||0) - (pb[i]||0); if (d) return d; }
+  return 0;
+}
+/* Choisit la mise à jour la plus récente strictement plus neuve.
+   Deux formats de fichiers dans le dossier Drive :
+   • ota-X.Y.Z.json            → paquet complet {v, gz|html}
+   • ota-X.Y.Z-NofM.txt        → base64(gzip(html)) découpé en M morceaux
+     (les gros paquets voyagent en morceaux ; on n'accepte une version
+      que si TOUS ses morceaux sont présents) */
+function otaPickLatest(files, current){
+  const singles = {}, groups = {};
+  (files||[]).forEach(f => {
+    let m = /^ota-(\d+\.\d+\.\d+)\.json$/.exec(f.name || '');
+    if (m){ singles[m[1]] = f; return; }
+    m = /^ota-(\d+\.\d+\.\d+)-(\d+)of(\d+)\.txt$/.exec(f.name || '');
+    if (m){
+      const g = groups[m[1]] = groups[m[1]] || { total: +m[3], parts: {} };
+      if (+m[3] === g.total) g.parts[+m[2]] = f;
+    }
+  });
+  let best = null, bestV = current;
+  Object.keys(singles).forEach(v => {
+    if (cmpVer(v, bestV) > 0){ best = { type:'single', v, file: singles[v] }; bestV = v; }
+  });
+  Object.keys(groups).forEach(v => {
+    const g = groups[v];
+    const complete = Object.keys(g.parts).length === g.total;
+    if (complete && cmpVer(v, bestV) > 0){
+      best = { type:'parts', v, files: Array.from({length:g.total}, (_,i) => g.parts[i+1]) };
+      bestV = v;
+    }
+  });
+  return best;
+}
+EA.cmpVer = cmpVer; EA.otaPickLatest = otaPickLatest;
+
+const OTA = EA.OTA = {
+  state: { last: '—' },
+  config(){
+    const c = (S && S.ota) || {};
+    return { folderId: c.folderId || OTA_DEFAULT_FOLDER, apiKey: c.apiKey || '', testUrl: c.testUrl || null };
+  },
+  ready(){
+    const c = this.config();
+    return !!(c.testUrl || (c.apiKey && c.folderId && c.folderId.indexOf('__') !== 0));
+  },
+
+  /* Au démarrage, avant tout rendu : si une version plus récente a été
+     téléchargée, on remplace entièrement le document par elle. */
+  takeover(){
+    try {
+      const raw = Store.get(OTA_PKG_KEY);
+      if (!raw) return false;
+      const pkg = JSON.parse(raw);
+      if (!pkg || !pkg.v || !pkg.html || cmpVer(pkg.v, APP_VERSION) <= 0){
+        // Ne nettoyer que si NOUS sommes la page hôte (servie par le serveur) :
+        // la version embarquée dans l'iframe tourne au même numéro que le
+        // paquet et ne doit surtout pas l'effacer — le serveur, lui, est
+        // peut-être toujours en retard.
+        if (!window.__EA_OTA_HOSTED) Store.set(OTA_PKG_KEY, '');
+        return false;
+      }
+      if (pkg.html.indexOf(OTA_SEAL) < 0) { Store.set(OTA_PKG_KEY, ''); return false; }
+      // La nouvelle version tourne dans une iframe plein écran : contexte
+      // JavaScript entièrement neuf (aucune collision avec ce script),
+      // même origine (localStorage partagé), URL de la page inchangée
+      // (un rechargement repasse par ici et reprend la main pareil).
+      document.documentElement.innerHTML =
+        '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><title>École Aventure</title></head>' +
+        '<body style="margin:0;padding:0"></body>';
+      const f = document.createElement('iframe');
+      f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;display:block';
+      f.setAttribute('allow', 'autoplay');
+      document.body.appendChild(f);
+      f.contentWindow.__EA_OTA_HOSTED = true; // la version embarquée saura qu'elle est hébergée
+      const idoc = f.contentDocument;
+      idoc.open(); idoc.write(pkg.html); idoc.close();
+      return true;
+    } catch(e){ return false; }
+  },
+
+  async fetchPackage(){
+    const c = this.config();
+    if (c.testUrl){ // crochet de test : le paquet est servi directement
+      const r = await fetch(c.testUrl, { cache:'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
+    }
+    const base = 'https://www.googleapis.com/drive/v3/files';
+    const key = encodeURIComponent(c.apiKey);
+    const q = encodeURIComponent(`'${c.folderId}' in parents and trashed=false`);
+    const lr = await fetch(`${base}?q=${q}&fields=files(id,name)&pageSize=200&key=${key}`, { cache:'no-store' });
+    if (!lr.ok) throw new Error('liste HTTP ' + lr.status);
+    const list = await lr.json();
+    const cand = otaPickLatest(list.files, APP_VERSION);
+    if (!cand) return null; // déjà à jour
+    const media = async (id) => {
+      const r = await fetch(`${base}/${id}?alt=media&key=${key}`, { cache:'no-store' });
+      if (!r.ok) throw new Error('téléchargement HTTP ' + r.status);
+      return await r.text();
+    };
+    if (cand.type === 'single') return JSON.parse(await media(cand.file.id));
+    const chunks = [];
+    for (const f of cand.files) chunks.push(await media(f.id));
+    return { v: cand.v, gz: chunks.join('') };
+  },
+
+  /* Les paquets peuvent être compressés : {v, gz: base64(gzip(html))}.
+     Décompression native (DecompressionStream) ; on stocke toujours
+     la forme décompressée {v, html} pour un takeover simple. */
+  async unpack(pkg){
+    if (!pkg) return null;
+    if (pkg.html) return pkg.html;
+    if (pkg.gz && typeof DecompressionStream !== 'undefined'){
+      try {
+        const bytes = Uint8Array.from(atob(pkg.gz), ch => ch.charCodeAt(0));
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+        return await new Response(stream).text();
+      } catch(e){ return null; }
+    }
+    return null;
+  },
+
+  async check(){
+    if (MODE_ARTIFACT || !this.ready()) return false;
+    if ('onLine' in navigator && !navigator.onLine){ this.state.last = 'hors-ligne'; return false; }
+    try {
+      const raw = await this.fetchPackage();
+      const html = await this.unpack(raw);
+      const pkg = (raw && html) ? { v: raw.v, html } : null;
+      if (pkg && pkg.v && pkg.html && cmpVer(pkg.v, APP_VERSION) > 0 && pkg.html.indexOf(OTA_SEAL) >= 0){
+        Store.set(OTA_PKG_KEY, JSON.stringify(pkg));
+        this.state.last = 'v' + pkg.v + ' téléchargée — active à la prochaine ouverture ✓';
+      } else {
+        this.state.last = 'à jour (v' + APP_VERSION + ')';
+      }
+      const st = $('ota-status'); if (st) st.textContent = this.state.last;
+      return true;
+    } catch(e){
+      this.state.last = 'vérification impossible (' + (e && e.message || e) + ')';
+      const st = $('ota-status'); if (st) st.textContent = this.state.last;
+      return false;
     }
   },
 };
@@ -2277,6 +2656,7 @@ function startMission(skill){
 function renderExercise(){
   const ex = Mission.exercises[Mission.idx];
   Mission.tries = 0;
+  stashMission(); // permet de reprendre la mission si la vue se recharge (sync)
   const th = THEMES[P.theme];
   // barre de progression : la mascotte avance vers le trésor
   const pct = Math.round(100 * Mission.idx / Mission.exercises.length);
@@ -2600,7 +2980,8 @@ function endMission(){
   const chest = (rnd(4) === 0) ? rndInt(5, 15) : 0;
   P.coins += coins + chest;
   save();
-  Sync.run('mission'); // opportuniste : envoie la progression si en ligne
+  clearMissionStash();
+  syncNow('mission'); // opportuniste : envoie la progression si en ligne
   $('mbar-fill').style.width = '100%';
   $('mbar-mascot').style.left = '100%';
   // Overlay de victoire
@@ -2695,7 +3076,9 @@ function renderParent(){
   // rappel doux d'export (> 7 jours)
   const rem = $('export-reminder');
   const days = S.lastExport ? Math.floor((now() - S.lastExport)/86400000) : null;
-  if (days === null || days > 7){
+  if (MODE_ARTIFACT){
+    rem.innerHTML = '<p class="small muted">En mode page claude.ai, la progression est déjà conservée en ligne automatiquement (et chaque version est historisée). L’export ci-dessous reste utile pour emporter la sauvegarde vers la version fichier hors-ligne.</p>';
+  } else if (days === null || days > 7){
     rem.innerHTML = `<div class="warn-banner">💡 ${days===null ? 'Aucun export effectué pour l’instant.' : 'Dernier export il y a ' + days + ' jours.'}
       Sur iPhone/iPad, iOS peut effacer la sauvegarde locale : un export JSON régulier met la progression à l’abri.</div>`;
   } else rem.innerHTML = `<p class="small muted">Dernier export : il y a ${days} jour${days>1?'s':''}. ✓</p>`;
@@ -2706,11 +3089,56 @@ function renderParent(){
     S.profiles.forEach(p => sel.appendChild(el(`<option value="${p.id}">${esc(p.name)} (${THEMES[p.theme].label})</option>`)));
   });
   $('parent-child-select').onchange = () => { renderDashboard(); renderSettings(); };
-  // synchronisation
-  $('sync-url').value = (S.sync && S.sync.url) || '';
-  $('sync-status').textContent = Sync.describe() + '  ·  App v' + APP_VERSION;
+  // synchronisation : en mode « page claude.ai », tout est automatique →
+  // on masque la configuration Firebase (utile seulement en fichier local)
+  if (MODE_ARTIFACT){
+    const card = $('sync-url').closest('.card');
+    card.querySelectorAll('label.plabel').forEach(e => e.style.display = 'none');
+    $('sync-url').style.display = 'none';
+    $('btn-sync-save').style.display = 'none';
+    card.querySelector('p.small.muted:last-of-type').textContent =
+      'La progression voyage avec cette page : chaque appareil qui ouvre le jeu connecté à votre compte claude.ai lit et met à jour la même sauvegarde, automatiquement.';
+  } else {
+    $('sync-url').value = (S.sync && S.sync.url) || '';
+  }
+  updateSyncUi();
+  // Mises à jour : elles arrivent par le canal de publication (page claude.ai
+  // republiée par Claude, ou GitHub Pages alimenté par la tâche automatique).
+  // La carte de configuration manuelle reste masquée — le moteur OTA interne
+  // est conservé comme canal de secours testable (S.ota.testUrl).
+  $('ota-card').style.display = 'none';
+  renderVoicePickers();
   renderDashboard(); renderSettings(); renderPrintSubjects(); renderSheetsPending();
   showScreen('scr-parent');
+}
+
+/* ---------- Choix des voix (par appareil) ---------- */
+function renderVoicePickers(){
+  const pref = Voice.getPref();
+  [['fr','voice-fr'], ['en','voice-en']].forEach(([lang, id]) => {
+    const sel = $(id); sel.innerHTML = '';
+    const vs = Voice.list(lang);
+    if (!vs.length){
+      sel.appendChild(el('<option value="">Aucune voix disponible sur cet appareil</option>'));
+      sel.disabled = true;
+      return;
+    }
+    sel.disabled = false;
+    sel.appendChild(el('<option value="">Automatique (meilleure voix trouvée)</option>'));
+    vs.forEach(v => {
+      const label = v.name + ' (' + v.lang + ')' + (/compact/i.test(v.voiceURI + v.name) ? ' — qualité basique' : '');
+      const o = el('<option></option>');
+      o.value = v.voiceURI; o.textContent = label;
+      if (pref[lang] === v.voiceURI) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.onchange = () => {
+      Voice.setPref(lang, sel.value || null);
+      Voice.speak(lang === 'fr' ? 'Bonjour ! Voici ma nouvelle voix.' : 'Hello! This is my new voice.', lang);
+    };
+  });
+  $('btn-voice-test-fr').onclick = () => Voice.speak('Bonjour ! Trouve la carte avec cinq citrons !', 'fr');
+  $('btn-voice-test-en').onclick = () => Voice.speak('Hello! My name is Claude. What is your name?', 'en');
 }
 
 /* ---------- Tableau de bord ---------- */
@@ -2810,13 +3238,27 @@ function renderSettings(){
 }
 
 /* ---------- Export / import JSON (2 taps) ---------- */
-function doExport(){
+async function doExport(){
   S.lastExport = now(); save();
   const data = JSON.stringify(S, null, 1);
+  const fname = 'ecole-aventure-sauvegarde-' + todayKey() + '.json';
+  if (MODE_ARTIFACT){
+    // page claude.ai : le téléchargement passe par la capacité « downloads »
+    try {
+      const dl = await window.claude.use('downloads');
+      if (!dl) throw { code: 'unavailable' };
+      await dl.save({ filename: fname, data });
+    } catch(e){
+      if (e && e.code === 'declined') { /* le parent a annulé : rien à dire */ }
+      else alert('Export indisponible sur cet appareil. Bonne nouvelle : en mode page claude.ai, la sauvegarde est déjà conservée en ligne automatiquement.');
+    }
+    renderParent();
+    return;
+  }
   const blob = new Blob([data], { type:'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'ecole-aventure-sauvegarde-' + todayKey() + '.json';
+  a.download = fname;
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
   renderParent();
@@ -2827,7 +3269,8 @@ function doImport(file){
     try {
       const data = JSON.parse(r.result);
       if (!data || !data.v || !Array.isArray(data.profiles)) throw new Error('format');
-      S = data; save();
+      S = migrate(data); save();
+      syncNow('import');
       alert('Sauvegarde importée ! ✓');
       renderParent();
     } catch(e){ alert('Fichier invalide : ce n’est pas une sauvegarde École Aventure.'); }
@@ -2877,7 +3320,7 @@ function validateSheet(sheet, verdict){
   sheet.status = verdict; sheet.validatedAt = todayKey();
   p.touched = now(); // la validation modifie ce profil (fusion de sync)
   save();
-  Sync.run('fiche');
+  syncNow('fiche');
   renderSheetsPending(); renderDashboard();
 }
 function renderSheetsPending(){
@@ -3038,6 +3481,9 @@ function generateWorksheet(){
 
 /* ---------- Premier lancement : création des deux profils ---------- */
 function renderSetup(){
+  // en mode page claude.ai, save.json a déjà été consulté avant cet écran :
+  // le bouton de récupération Firebase n'a pas de sens ici
+  if (MODE_ARTIFACT) $('btn-setup-sync').style.display = 'none';
   ['setup-age-licorne','setup-age-dino'].forEach(id => {
     const sel = $(id); sel.innerHTML = '';
     for (let a=3;a<=8;a++) sel.appendChild(el(`<option value="${a}" ${a===4?'selected':''}>${a} ans</option>`));
@@ -3053,6 +3499,7 @@ function finishSetup(){
   ];
   S.setupDone = true;
   save();
+  syncNow('setup');
   renderHome();
 }
 
@@ -3082,7 +3529,7 @@ function wire(){
     const th = THEMES[P.theme];
     Voice.speak(pick(th.cheer) + ' ' + pick(PRAISE), 'fr');
   });
-  $('btn-quit-mission').addEventListener('click', () => { Mission = null; renderMap(); });
+  $('btn-quit-mission').addEventListener('click', () => { Mission = null; clearMissionStash(); renderMap(); });
   $('btn-speak').addEventListener('click', () => {
     if (Mission && Mission.exercises[Mission.idx] && Mission.exercises[Mission.idx].speech){
       const sp = Mission.exercises[Mission.idx].speech;
@@ -3110,33 +3557,69 @@ function wire(){
     $('sync-status').textContent = url ? 'Adresse enregistrée. Synchronisation…' : 'Synchronisation désactivée.';
     if (url) Sync.run('config');
   });
+  $('btn-ota-save').addEventListener('click', () => {
+    const key = $('ota-key').value.trim();
+    S.ota = S.ota || {}; S.ota.apiKey = key; save();
+    syncNow('ota-config'); // propage la clé aux autres appareils
+    $('ota-status').textContent = key ? 'Clé enregistrée. Vérification…' : 'Mises à jour désactivées.';
+    if (key) OTA.check();
+  });
+  $('btn-ota-check').addEventListener('click', async () => {
+    $('ota-status').textContent = 'Vérification en cours…';
+    await OTA.check();
+  });
   $('btn-sync-now').addEventListener('click', async () => {
     $('sync-status').textContent = 'Synchronisation en cours…';
-    const ok = await Sync.run('manuel');
-    $('sync-status').textContent = Sync.describe() + (ok ? ' ✓' : '');
+    const ok = MODE_ARTIFACT ? await ASync.publishNow('manuel') : await Sync.run('manuel');
+    updateSyncUi();
+    if (ok) $('sync-status').textContent += ' ✓';
   });
 }
 
 /* ---------- Démarrage ---------- */
-function boot(){
+async function boot(){
   load();
-  wire();
-  if (!S.setupDone) renderSetup();
-  else renderHome();
-  // Synchronisation opportuniste : à l'ouverture, au retour du réseau,
-  // et quand l'app repasse au premier plan (retour du wi-fi sur iPad).
-  Sync.run('boot');
-  window.addEventListener('online', () => Sync.run('online'));
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') Sync.run('visible');
-  });
-  // Version hébergée (PWA) : le service worker gère cache hors-ligne +
-  // mise à jour automatique. Ignoré en fichier local (file://).
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  detectArtifactMode();
+  // Le service worker (hors-ligne + cache) s'enregistre AVANT la prise de
+  // contrôle OTA : il vit au niveau de la page hôte, pas de l'iframe.
+  if (!MODE_ARTIFACT && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
+  // Mise à jour téléchargée en attente ? On lui laisse toute la place
+  // AVANT le moindre rendu : la nouvelle version reprend tout en main.
+  if (!MODE_ARTIFACT && OTA.takeover()) return;
+  wire();
+  if (MODE_ARTIFACT){
+    // Mode « page claude.ai » : la vérité partagée vit dans save.json ;
+    // on la fusionne avec l'état local avant d'afficher quoi que ce soit.
+    const remote = await ASync.fetchRemote();
+    if (remote){
+      const keep = { sync: S.sync, activeProfile: S.activeProfile, deviceId: S.deviceId };
+      S = migrate(mergeStates(S, remote));
+      Object.assign(S, keep);
+      save();
+    }
+    // premier écran : mission interrompue > carte de l'enfant actif > accueil
+    if (!resumeMissionIfAny()){
+      if (!S.setupDone) renderSetup();
+      else if (S.activeProfile && S.profiles.some(p => p.id === S.activeProfile)) enterProfile(S.activeProfile);
+      else renderHome();
+    }
+    // si l'état local est en avance sur save.json, on publie (différé)
+    if (S.setupDone && !statesEqual(S, remote)) ASync.schedule('boot');
+  } else {
+    if (!S.setupDone) renderSetup();
+    else renderHome();
+    Sync.run('boot');
+  }
+  window.addEventListener('online', () => { syncNow('online'); OTA.check(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible'){ syncNow('visible'); OTA.check(); }
+  });
+  OTA.check(); // vérifie les mises à jour en arrière-plan (inactif si non configuré)
 }
-document.addEventListener('DOMContentLoaded', boot);
+if (document.readyState !== 'loading') boot();
+else document.addEventListener('DOMContentLoaded', boot);
 
 /* ═════════════════════════════════════════════════════════════
    AUTO-TESTS (EA.runTests()) — vérifie le moteur pédagogique :
@@ -3421,6 +3904,22 @@ EA.runTests = function(){
     assert(MS.sheets.length === 2 && MS.sheets.find(s=>s.id==='F1').status === 'ok', 'fusion des fiches');
     // distant vide ou corrompu : l'état local est intact
     assert(mergeStates(E, null) === E && mergeStates(E, {bidule:1}) === E, 'distant invalide ignoré');
+  });
+
+  T('OTA : comparaison de versions, fichiers simples et en morceaux', () => {
+    assert(cmpVer('3.2.0','3.1.9') > 0 && cmpVer('3.2.0','3.2.0') === 0 && cmpVer('3.2.0','10.0.0') < 0, 'cmpVer');
+    const files = [ {id:'a',name:'ota-3.1.0.json'}, {id:'b',name:'ota-3.4.0.json'},
+                    {id:'c',name:'ota-3.3.0.json'}, {id:'d',name:'brouillon.txt'}, {id:'e',name:'ota-mauvais.json'} ];
+    const pick = otaPickLatest(files, '3.2.0');
+    assert(pick && pick.type === 'single' && pick.file.id === 'b', 'devrait choisir ota-3.4.0.json');
+    assert(otaPickLatest(files, '3.9.0') === null, 'aucun fichier plus récent → null');
+    assert(otaPickLatest([], '1.0.0') === null, 'liste vide → null');
+    // morceaux : version complète prioritaire, version incomplète ignorée
+    const parts = [ {id:'p1',name:'ota-3.5.0-1of3.txt'}, {id:'p2',name:'ota-3.5.0-2of3.txt'}, {id:'p3',name:'ota-3.5.0-3of3.txt'},
+                    {id:'q1',name:'ota-3.6.0-1of2.txt'} ]; // 3.6.0 incomplet
+    const pp = otaPickLatest([...files, ...parts], '3.2.0');
+    assert(pp && pp.type === 'parts' && pp.v === '3.5.0' && pp.files.map(f=>f.id).join(',') === 'p1,p2,p3',
+      '3.5.0 complet en 3 morceaux attendu (reçu ' + JSON.stringify(pp && pp.v) + ')');
   });
 
   T('sauvegarde : sérialisation → rechargement intact', () => {
