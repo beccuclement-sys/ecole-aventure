@@ -1,0 +1,3439 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="École Aventure">
+<meta name="theme-color" content="#f3eefc">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>École Aventure 🦄🦕</title>
+<!--
+═══════════════════════════════════════════════════════════════════════════
+  ÉCOLE AVENTURE — application éducative autonome (fichier unique, hors-ligne)
+  Deux profils : Licornes (fille) / Dinosaures (fils), 3 à 8 ans.
+
+  ARBITRAGES NON SPÉCIFIÉS (documentés, choix "Khan Academy Kids") :
+  • Mission = 6 exercices (dans la fourchette 5-8 demandée) : assez court pour
+    un enfant de 3 ans, assez long pour appliquer le mix 70/30.
+  • Structure peak-end : exercice 1 et exercice 6 sont servis un cran de
+    difficulté en dessous du niveau courant de la compétence.
+  • Évolution mascotte : 5 stades — œuf(0) → bébé(2) → jeune(5) → adulte(9)
+    → légendaire(14) compétences maîtrisées (critère 4c strict).
+  • Pièces : 10 par mission + 1 par étoile gagnée ; coffre surprise ~1 mission
+    sur 4 (aléatoire, jamais annoncé à l'avance = récompense variable sobre).
+  • Boutique : accessoires cosmétiques 20-60 pièces, portés par-dessus la
+    mascotte ; aucune progression pédagogique n'est achetable.
+  • Anti-répétition : signature gabarit+valeurs mémorisée 7 jours ; même
+    gabarit jamais servi deux fois de suite dans une mission.
+  • Test de transfert : déclenché quand la compétence atteint 4 réussites sur
+    les 6 dernières tentatives ; sert un contexte jamais vu par cette
+    compétence. Échec → drapeau « comprise dans un seul contexte ».
+  • Difficulté : 3 crans par compétence (plages de nombres / complexité).
+    3 réussites d'affilée → +1 cran ; 2 erreurs (fenêtre courante) → −1 cran,
+    silencieusement.
+  • Verrou parent : petit calcul (table de multiplication aléatoire 6-9),
+    régénéré à chaque ouverture.
+  • BOUCLE FICHES : chaque fiche imprimée reçoit un n° (FAAMMJJ-n) et entre
+    au registre « Fiches à valider ». Validation parent : réussie (+10 🪙,
+    tous les exercices comptés réussis), en partie (+5, un sur deux), à
+    refaire (+2 — l'effort compte, tous comptés à revoir). Les tentatives
+    sont enregistrées avec la représentation « papier », qui compte comme
+    une représentation à part entière pour le critère de maîtrise (le
+    transfert écran→papier est précisément ce qu'on veut valider). La
+    célébration (confettis + pièces) attend la prochaine ouverture du
+    profil par l'enfant.
+  • TRACÉ : glyphes vectoriels A-Z, a-z, 0-9 avec ordre et sens des traits
+    scolaires. Validation par couverture géométrique : bon départ (sens),
+    bonne arrivée, chemin suivi sans trou ni excursion, pas de gribouillage.
+    Tolérance 3-5 ans ≈ 15/100 (canvas 340 px), 6-8 ans ≈ 9/100 (260 px,
+    lignes Seyès à l'écran), resserrée d'1,5 par cran de difficulté.
+    Exercice réussi si ≤ 1 trait raté au total ; 3 échecs sur un trait →
+    démonstration animée puis on passe (jamais bloquant). Une fois sur
+    deux, la lettre proposée vient du prénom de l'enfant (motivation).
+    Représentation 2 = modèle estompé (mémoire du geste). Le module
+    prépare l'écriture papier : fiches Seyès simplifiées assorties.
+  • Horloge interne décalable (EA.debug.setDayOffset(n)) pour tester la
+    répétition espacée — utilisée par la suite d'auto-tests.
+  • Stockage : wrapper sûr (try/catch + repli mémoire). Si localStorage est
+    indisponible (mode privé iOS), l'app fonctionne pour la session et le mode
+    parent affiche un avertissement. Rappel d'export si > 7 jours.
+  • Audio : speechSynthesis si dispo (voix fr-*/en-*) ; sinon repli 100 %
+    visuel : la consigne s'affiche en gros, pulse, et les exercices audio
+    montrent toujours l'indice visuel (mot écrit + picto).
+  MODE D'EMPLOI iPad/iPhone : ouvrir ce fichier dans Safari → bouton Partager
+  → « Sur l'écran d'accueil ». L'app s'ouvre alors en plein écran, hors-ligne.
+═══════════════════════════════════════════════════════════════════════════
+-->
+<style>
+/* ══════════ RESET & BASE ══════════ */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{height:100%}
+body{
+  font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  min-height:100%;font-size:24px;line-height:1.35;
+  background:var(--bg);color:var(--ink);
+  overflow-x:hidden;
+  -webkit-user-select:none;user-select:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+button{font-family:inherit;border:none;cursor:pointer;-webkit-user-select:none;user-select:none}
+input,select{font-family:inherit;font-size:24px}
+
+/* ══════════ THÈMES ══════════ */
+body{ /* défaut neutre (écran d'accueil) */
+  --bg:#f6f4fb;--ink:#3a3355;--card:#ffffff;--accent:#7d6bd4;--accent2:#5bc8c2;
+  --soft:#ece8f8;--good:#4cb98a;--star:#f5b301;--coin:#f0a500;
+}
+body[data-theme="licorne"]{
+  --bg:#f3eefc;--ink:#4a3d6b;--card:#ffffff;--accent:#f2789f;--accent2:#8e7fe0;
+  --soft:#e9e0fa;--good:#57c5a0;--star:#f5b301;--coin:#f0a500;--turq:#63cfd4;
+}
+body[data-theme="dino"]{
+  --bg:#eaf6ee;--ink:#2e4a3a;--card:#ffffff;--accent:#2e8b57;--accent2:#c96f4a;
+  --soft:#dcefe2;--good:#4cb98a;--star:#f5b301;--coin:#f0a500;--turq:#e8b930;
+}
+
+/* ══════════ ÉCRANS ══════════ */
+.screen{display:none;min-height:100vh;flex-direction:column}
+.screen.active{display:flex}
+.wrap{width:100%;max-width:860px;margin:0 auto;padding:16px;flex:1;display:flex;flex-direction:column}
+
+/* ══════════ COMPOSANTS ══════════ */
+.big-btn{
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  min-height:72px;padding:14px 28px;border-radius:28px;
+  background:var(--accent);color:#fff;font-size:28px;font-weight:700;
+  box-shadow:0 6px 0 rgba(0,0,0,.12);transition:transform .15s;
+}
+.big-btn:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.big-btn.alt{background:var(--accent2)}
+.big-btn.ghost{background:var(--soft);color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.07)}
+.big-btn:disabled{opacity:.45}
+.card{background:var(--card);border-radius:28px;padding:20px;box-shadow:0 8px 24px rgba(60,40,120,.08)}
+.row{display:flex;gap:12px;align-items:center}
+.grow{flex:1}
+.center{text-align:center}
+h1{font-size:40px}h2{font-size:32px}h3{font-size:26px}
+.muted{opacity:.65;font-size:20px}
+.small{font-size:18px}
+
+/* ══════════ ACCUEIL PROFILS ══════════ */
+#scr-home .wrap{justify-content:center;gap:24px}
+.profile-card{
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  border-radius:36px;padding:28px 20px;min-height:220px;width:100%;
+  font-size:30px;font-weight:800;color:#fff;
+  box-shadow:0 10px 26px rgba(60,40,120,.18);transition:transform .2s;
+}
+.profile-card:active{transform:scale(.96)}
+.profile-card.licorne{background:linear-gradient(150deg,#c9a7f5,#f2789f 55%,#63cfd4)}
+.profile-card.dino{background:linear-gradient(150deg,#2e8b57,#67b26f 55%,#c96f4a)}
+.profile-card .pmoji{font-size:84px;line-height:1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.2))}
+.profiles-flex{display:flex;flex-direction:column;gap:20px}
+@media(min-width:640px){.profiles-flex{flex-direction:row}.profile-card{flex:1}}
+
+/* ══════════ BARRE DU HAUT (carte) ══════════ */
+.topbar{display:flex;align-items:center;gap:10px;padding:10px 4px;flex-wrap:wrap}
+.chip{
+  display:flex;align-items:center;gap:6px;background:var(--card);
+  border-radius:999px;padding:8px 16px;font-weight:800;font-size:22px;
+  box-shadow:0 3px 10px rgba(60,40,120,.10);min-height:48px;
+}
+.mascot-top{font-size:52px;line-height:1;background:var(--card);border-radius:999px;
+  width:76px;height:76px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 12px rgba(60,40,120,.15);position:relative}
+.mascot-top .acc{position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:30px}
+
+/* ══════════ CARTE DU MONDE ══════════ */
+.world{display:flex;flex-direction:column;gap:18px;padding-bottom:30px}
+.island{border-radius:32px;padding:18px;position:relative;overflow:hidden}
+.island h3{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.island .imoji{font-size:40px}
+.island-progress{font-size:18px;font-weight:700;opacity:.7;margin-left:auto}
+body[data-theme="licorne"] .island{background:linear-gradient(135deg,#ffffff,#f6efff)}
+body[data-theme="dino"] .island{background:linear-gradient(135deg,#ffffff,#eef8ef)}
+.path{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.node{
+  width:76px;height:76px;border-radius:50%;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;font-size:30px;position:relative;
+  background:var(--soft);box-shadow:0 5px 0 rgba(0,0,0,.10);flex-shrink:0;
+}
+.node .nstars{position:absolute;bottom:-12px;font-size:14px;letter-spacing:-2px;white-space:nowrap}
+.node.locked{opacity:.45;filter:grayscale(.6)}
+.node.avail{background:var(--accent);color:#fff}
+.node.next{animation:pulse 1.8s ease-in-out infinite}
+.node.done{background:var(--good);color:#fff}
+.node-label{font-size:13px;font-weight:700;position:absolute;top:80px;width:110px;left:50%;
+  transform:translateX(-50%);text-align:center;line-height:1.15;opacity:.75;display:none}
+.pathitem{display:flex;flex-direction:column;align-items:center;width:88px;margin-bottom:26px;position:relative}
+.pathitem .plabel{font-size:14px;font-weight:700;text-align:center;line-height:1.1;margin-top:16px;opacity:.75;min-height:30px}
+.pathlink{font-size:22px;opacity:.35;margin-bottom:26px}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.daily{border:3px dashed var(--accent);background:var(--card);color:var(--ink)}
+
+/* ══════════ MISSION ══════════ */
+#scr-mission .wrap{max-width:720px}
+.mission-top{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.mbar{flex:1;height:26px;background:var(--soft);border-radius:999px;position:relative;overflow:visible}
+.mbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent2),var(--accent));width:0%;transition:width .4s}
+.mbar-mascot{position:absolute;top:-16px;font-size:40px;transition:left .4s;transform:translateX(-50%)}
+.mbar-goal{position:absolute;right:-4px;top:-14px;font-size:32px}
+.quit-btn{font-size:26px;background:var(--soft);border-radius:50%;width:56px;height:56px}
+.consigne{
+  font-size:30px;font-weight:800;text-align:center;margin:12px 0;
+  padding:14px;border-radius:24px;background:var(--card);
+  box-shadow:0 6px 18px rgba(60,40,120,.08);
+}
+body.prelecteur .consigne{font-size:40px}
+.consigne.speaking{animation:pulse 1s ease-in-out infinite}
+.speak-again{font-size:34px;background:none;padding:4px}
+.visual-area{
+  min-height:120px;display:flex;align-items:center;justify-content:center;
+  flex-wrap:wrap;gap:10px;font-size:44px;text-align:center;padding:10px;
+}
+.visual-area .vgroup{background:var(--card);border-radius:20px;padding:10px 16px;box-shadow:0 4px 12px rgba(60,40,120,.07)}
+.bars{display:flex;gap:6px;align-items:flex-end}
+.bar-seg{width:26px;height:26px;border-radius:6px;background:var(--accent2)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.choices.one-col{grid-template-columns:1fr}
+.choice{
+  min-height:80px;border-radius:24px;background:var(--card);font-size:32px;font-weight:800;
+  color:var(--ink);box-shadow:0 6px 0 rgba(0,0,0,.10);padding:12px;
+  display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s;
+}
+.choice.imgc{font-size:56px;min-height:110px}
+body.prelecteur .choice{min-height:110px;font-size:40px}
+.choice:active{transform:translateY(3px)}
+.choice.correct{background:var(--good);color:#fff;animation:pop .35s}
+.choice.wrong{background:#e9e2f2;opacity:.7;animation:shake .35s}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}30%{transform:translateX(-7px)}60%{transform:translateX(7px)}}
+.feedback{
+  text-align:center;font-size:26px;font-weight:800;min-height:44px;margin-top:12px;
+  color:var(--good);
+}
+.feedback.hint{color:var(--accent2)}
+.hint-zone{text-align:center;font-size:36px;margin-top:6px;min-height:20px}
+
+/* ordre (phrases, algorithmes) */
+.order-pool,.order-slots{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px;min-height:64px}
+.order-slots{background:var(--soft);border-radius:20px;padding:10px}
+.token{
+  border-radius:18px;background:var(--card);padding:10px 18px;font-size:26px;font-weight:800;
+  color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.10);min-height:56px;
+}
+.token.insl{background:var(--accent);color:#fff}
+
+/* grille flèches */
+.gridwrap{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:8px}
+.lgrid{display:grid;gap:4px;background:var(--soft);padding:8px;border-radius:20px}
+.lcell{width:58px;height:58px;border-radius:12px;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:34px}
+.seq-zone{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-height:52px;background:var(--soft);border-radius:16px;padding:8px;font-size:30px}
+.arrow-pad{display:flex;gap:10px}
+.arrow-pad button{width:64px;height:64px;border-radius:18px;font-size:32px;background:var(--card);box-shadow:0 4px 0 rgba(0,0,0,.10)}
+.arrow-pad button.go{background:var(--good);color:#fff;width:auto;padding:0 20px;font-weight:800;font-size:24px}
+
+/* ══════════ CÉLÉBRATIONS ══════════ */
+.overlay{
+  position:fixed;inset:0;background:rgba(255,255,255,.94);z-index:50;
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:24px;gap:18px;
+}
+.overlay.active{display:flex}
+body[data-theme="licorne"] .overlay.victory{background:linear-gradient(160deg,rgba(255,214,232,.97),rgba(214,240,255,.97),rgba(255,250,214,.97))}
+body[data-theme="dino"] .overlay.victory{background:linear-gradient(160deg,rgba(255,236,214,.97),rgba(224,255,224,.97))}
+.overlay .omoji{font-size:110px;animation:bounce 1s ease infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
+.stars-earned{font-size:60px;letter-spacing:6px}
+.confetti{position:fixed;top:-30px;font-size:28px;animation:fall linear forwards;z-index:51;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.evo-stage{font-size:130px;animation:evoGrow 1.6s ease}
+@keyframes evoGrow{0%{transform:scale(.2) rotate(-20deg);opacity:0}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+
+/* ══════════ BOUTIQUE ══════════ */
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;margin-top:14px}
+.shop-item{background:var(--card);border-radius:24px;padding:14px;text-align:center;box-shadow:0 5px 14px rgba(60,40,120,.08)}
+.shop-item .smoji{font-size:52px}
+.shop-item button{margin-top:8px;border-radius:16px;padding:8px 14px;font-weight:800;font-size:20px;background:var(--accent);color:#fff;min-height:48px}
+.shop-item button.owned{background:var(--soft);color:var(--ink)}
+.shop-item button.worn{background:var(--good)}
+
+/* ══════════ MODE PARENT ══════════ */
+#scr-parent .wrap,#scr-lock .wrap{max-width:760px}
+.parent-section{margin-top:18px}
+.stat-pill{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:999px;padding:6px 14px;font-size:19px;font-weight:700;margin:3px}
+.skill-line{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid var(--soft);font-size:20px}
+.skill-line .tag{font-size:15px;border-radius:999px;padding:3px 10px;font-weight:800;color:#fff}
+.tag.ok{background:var(--good)}.tag.encours{background:var(--accent2)}.tag.fragile{background:#d98b3f}.tag.uni{background:#b05fc9}
+.parent-grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:680px){.parent-grid{grid-template-columns:1fr 1fr}}
+label.plabel{display:block;font-size:20px;font-weight:700;margin:10px 0 4px}
+select,input[type=text],input[type=number]{
+  width:100%;padding:12px;border-radius:16px;border:2px solid var(--soft);background:#fff;font-size:22px;
+}
+.warn-banner{background:#fff3d6;border:2px solid #f0c060;border-radius:18px;padding:12px 16px;font-size:20px;margin-top:12px}
+
+/* ══════════ FICHES À VALIDER (mode parent) ══════════ */
+.sheet-line{display:flex;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px solid var(--soft);font-size:19px;flex-wrap:wrap}
+.sheet-line .sid{font-weight:800;background:var(--soft);border-radius:10px;padding:3px 10px;font-size:16px}
+.sheet-btns{display:flex;gap:6px;margin-left:auto}
+.sheet-btns button{border-radius:14px;padding:8px 12px;font-weight:800;font-size:17px;min-height:44px;background:var(--soft);color:var(--ink)}
+.sheet-btns button.v-ok{background:var(--good);color:#fff}
+.sheet-btns button.v-mid{background:#e8b930;color:#fff}
+.sheet-btns button.v-redo{background:var(--accent2);color:#fff}
+
+/* ══════════ MODULE TRACÉ ══════════ */
+.trace-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:8px}
+.trace-canvas{background:var(--card);border-radius:28px;box-shadow:0 8px 24px rgba(60,40,120,.10);touch-action:none}
+.trace-tools{display:flex;gap:10px}
+.trace-tools button{border-radius:16px;padding:8px 18px;font-weight:800;font-size:22px;min-height:52px;background:var(--soft);color:var(--ink)}
+
+/* ══════════ PAUSE ══════════ */
+.pause-suggest{font-size:24px;background:var(--soft);border-radius:24px;padding:16px;text-align:center;margin-top:14px}
+
+/* ══════════ IMPRESSION ══════════ */
+#print-zone{display:none}
+@media print{
+  body{background:#fff !important;color:#000;font-size:13pt;padding:0}
+  body>*{display:none !important}
+  #print-zone{display:block !important}
+  .psheet{page-break-after:always;padding:8mm}
+  .psheet:last-child{page-break-after:auto}
+  .phead{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:4mm;margin-bottom:6mm;font-size:12pt}
+  .pex{margin:5mm 0;font-size:14pt;line-height:1.7}
+  .pex .pnum{font-weight:bold;margin-right:3mm}
+  .writeline{display:inline-block;border-bottom:1.5px dotted #000;min-width:30mm;height:1em;vertical-align:bottom}
+  .pcorrige h2{font-size:14pt;margin-bottom:4mm}
+  .pfoot{margin-top:8mm;font-size:10pt;text-align:center}
+  .pex .pemoji{font-family:"Apple Color Emoji","Segoe UI Emoji",sans-serif}
+  /* fiches d'écriture : lignes Seyès simplifiées (interligne, ligne de base) */
+  .seyes-row{position:relative;height:18mm;margin:7mm 0 9mm;border-top:.5pt solid #999;border-bottom:1.2pt solid #333}
+  .seyes-row::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:.5pt dashed #aaa}
+  .seyes-row .seyes-model{position:absolute;left:2mm;bottom:.5mm;font-size:15mm;line-height:1;font-weight:600}
+  .seyes-row .seyes-ghost{position:absolute;bottom:.5mm;font-size:15mm;line-height:1;font-weight:600;color:#c9c9c9}
+  .seyes-row.minus .seyes-model,.seyes-row.minus .seyes-ghost{font-size:15mm}
+}
+
+/* ══════════ ACCESSIBILITÉ ══════════ */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
+}
+@media(min-width:900px){body{font-size:26px}}
+</style>
+</head>
+<body>
+
+<!-- ══════════ ACCUEIL : CHOIX DU PROFIL ══════════ -->
+<section class="screen" id="scr-home">
+  <div class="wrap">
+    <h1 class="center" style="margin-bottom:6px">École Aventure</h1>
+    <p class="center muted" style="margin-bottom:18px">Touche ta carte pour jouer !</p>
+    <div class="profiles-flex" id="home-profiles"></div>
+    <p class="center" style="margin-top:26px">
+      <button class="big-btn ghost" id="btn-parent-entry" style="font-size:20px;min-height:56px">🔒 Espace parents</button>
+    </p>
+  </div>
+</section>
+
+<!-- ══════════ PREMIER LANCEMENT : CRÉATION DES PROFILS ══════════ -->
+<section class="screen" id="scr-setup">
+  <div class="wrap" style="justify-content:center;max-width:560px">
+    <div class="card">
+      <h2 class="center">Bienvenue ! 👋</h2>
+      <p class="muted center" style="margin:8px 0 4px">Réglage parent (une seule fois) : les prénoms et âges des enfants.</p>
+      <h3 style="margin-top:14px">🦄 Profil Licornes</h3>
+      <label class="plabel">Prénom</label>
+      <input type="text" id="setup-name-licorne" placeholder="Prénom" autocomplete="off">
+      <label class="plabel">Âge</label>
+      <select id="setup-age-licorne"></select>
+      <h3 style="margin-top:18px">🦕 Profil Dinosaures</h3>
+      <label class="plabel">Prénom</label>
+      <input type="text" id="setup-name-dino" placeholder="Prénom" autocomplete="off">
+      <label class="plabel">Âge</label>
+      <select id="setup-age-dino"></select>
+      <button class="big-btn" id="btn-setup-done" style="margin-top:22px;width:100%">C'est parti ! 🚀</button>
+      <button class="big-btn ghost" id="btn-setup-sync" style="margin-top:10px;width:100%;font-size:19px;min-height:56px">
+        ☁️ Déjà installé ailleurs ? Récupérer la progression…</button>
+      <p class="small muted center" id="setup-sync-status" style="margin-top:6px"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ CARTE DU MONDE ══════════ -->
+<section class="screen" id="scr-map">
+  <div class="wrap">
+    <div class="topbar">
+      <button class="mascot-top" id="map-mascot" aria-label="Mascotte"></button>
+      <div class="chip">🪙 <span id="map-coins">0</span></div>
+      <div class="chip">🔥 <span id="map-streak">0</span></div>
+      <div class="grow"></div>
+      <button class="chip" id="btn-shop">🎁 Boutique</button>
+      <button class="chip" id="btn-back-home">🏠</button>
+    </div>
+    <h2 id="map-title" class="center" style="margin:6px 0 14px"></h2>
+    <div id="daily-challenge"></div>
+    <div class="world" id="world-map"></div>
+  </div>
+</section>
+
+<!-- ══════════ MISSION ══════════ -->
+<section class="screen" id="scr-mission">
+  <div class="wrap">
+    <div class="mission-top">
+      <button class="quit-btn" id="btn-quit-mission" aria-label="Quitter">✕</button>
+      <div class="mbar">
+        <div class="mbar-fill" id="mbar-fill"></div>
+        <div class="mbar-mascot" id="mbar-mascot" style="left:0%">🥚</div>
+        <div class="mbar-goal">💎</div>
+      </div>
+    </div>
+    <div class="row" style="align-items:flex-start">
+      <div class="consigne grow" id="ex-consigne"></div>
+      <button class="speak-again" id="btn-speak" aria-label="Réécouter">🔊</button>
+    </div>
+    <div class="visual-area" id="ex-visual"></div>
+    <div class="hint-zone" id="ex-hint"></div>
+    <div id="ex-interaction"></div>
+    <div class="feedback" id="ex-feedback"></div>
+  </div>
+</section>
+
+<!-- ══════════ BOUTIQUE ══════════ -->
+<section class="screen" id="scr-shop">
+  <div class="wrap">
+    <div class="topbar">
+      <button class="chip" id="btn-shop-back">← Retour</button>
+      <div class="grow"></div>
+      <div class="chip">🪙 <span id="shop-coins">0</span></div>
+    </div>
+    <h2 class="center">🎁 La boutique</h2>
+    <p class="center muted">Habille ta mascotte avec tes pièces !</p>
+    <div class="center" style="font-size:100px;margin:10px 0;position:relative">
+      <span id="shop-mascot"></span><span id="shop-worn" style="position:absolute;margin-left:-78px;margin-top:-30px;font-size:54px"></span>
+    </div>
+    <div class="shop-grid" id="shop-grid"></div>
+  </div>
+</section>
+
+<!-- ══════════ VERROU PARENT ══════════ -->
+<section class="screen" id="scr-lock">
+  <div class="wrap" style="justify-content:center;max-width:480px">
+    <div class="card center">
+      <h2>Espace parents 🔒</h2>
+      <p style="margin:14px 0;font-size:30px" id="lock-question"></p>
+      <input type="number" id="lock-answer" inputmode="numeric" style="text-align:center;font-size:30px" placeholder="?">
+      <div class="row" style="margin-top:16px">
+        <button class="big-btn ghost grow" id="btn-lock-cancel">Annuler</button>
+        <button class="big-btn grow" id="btn-lock-ok">Entrer</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ MODE PARENT ══════════ -->
+<section class="screen" id="scr-parent">
+  <div class="wrap">
+    <div class="topbar">
+      <button class="chip" id="btn-parent-back">← Quitter</button>
+      <div class="grow"></div>
+      <h3>Espace parents</h3>
+    </div>
+    <div id="parent-storage-warn"></div>
+    <div class="card parent-section">
+      <h3>👀 Tableau de bord</h3>
+      <div class="row" style="margin:10px 0">
+        <select id="parent-child-select" class="grow"></select>
+      </div>
+      <div id="parent-dashboard"></div>
+    </div>
+    <div class="card parent-section">
+      <h3>⚙️ Réglages <span id="parent-settings-child" class="muted"></span></h3>
+      <div id="parent-settings"></div>
+    </div>
+    <div class="card parent-section">
+      <h3>📋 Fiches à valider</h3>
+      <p class="small muted">Après une fiche faite sur papier, validez-la ici : l'enfant reçoit ses pièces
+      (petite fête à sa prochaine ouverture) et sa progression avance comme pour un exercice à l'écran.</p>
+      <div id="sheets-pending"></div>
+    </div>
+    <div class="card parent-section">
+      <h3>🖨️ Fiches imprimables</h3>
+      <div class="parent-grid">
+        <div>
+          <label class="plabel">Enfant</label>
+          <select id="print-child"></select>
+          <label class="plabel">Matière</label>
+          <select id="print-subject"></select>
+        </div>
+        <div>
+          <label class="plabel">Nombre d'exercices</label>
+          <select id="print-count">
+            <option value="6">6</option><option value="10" selected>10</option>
+            <option value="15">15</option><option value="20">20</option>
+          </select>
+          <label class="plabel">&nbsp;</label>
+          <button class="big-btn alt" style="width:100%;font-size:22px" id="btn-print">Imprimer la fiche 🖨️</button>
+        </div>
+      </div>
+      <p class="small muted" style="margin-top:8px">« Mission du jour » = fiche multi-matières construite à partir des révisions dues. Le corrigé sort sur une page séparée.</p>
+    </div>
+    <div class="card parent-section">
+      <h3>☁️ Synchronisation multi-appareils</h3>
+      <p class="small muted" id="sync-status"></p>
+      <label class="plabel">Adresse de synchronisation (URL Firebase se terminant par <b>.json</b>)</label>
+      <input type="text" id="sync-url" placeholder="https://votre-projet-default-rtdb…/famille-xxxx.json" autocomplete="off" autocapitalize="off">
+      <div class="row" style="margin-top:10px;flex-wrap:wrap">
+        <button class="big-btn grow" style="font-size:22px" id="btn-sync-save">Enregistrer ✓</button>
+        <button class="big-btn alt grow" style="font-size:22px" id="btn-sync-now">Synchroniser maintenant 🔄</button>
+      </div>
+      <p class="small muted" style="margin-top:8px">Collez la même adresse sur chaque appareil (voir le guide de mise en ligne).
+      La progression se fusionne automatiquement à chaque ouverture, fin de mission et retour du wi-fi.
+      Sans réseau, tout continue de fonctionner normalement.</p>
+    </div>
+    <div class="card parent-section">
+      <h3>💾 Sauvegarde</h3>
+      <div id="export-reminder"></div>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap">
+        <button class="big-btn grow" style="font-size:22px" id="btn-export">Exporter (JSON) ⬇️</button>
+        <button class="big-btn ghost grow" style="font-size:22px" id="btn-import">Importer 📂</button>
+        <input type="file" id="import-file" accept=".json,application/json" style="display:none">
+      </div>
+      <p class="small muted" style="margin-top:8px">Exportez régulièrement : sur iPhone/iPad, un fichier ouvert localement peut voir sa sauvegarde effacée par le système.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ OVERLAYS ══════════ -->
+<div class="overlay" id="ov-victory">
+  <div class="omoji" id="ov-victory-moji">🎉</div>
+  <h2 id="ov-victory-title"></h2>
+  <div class="stars-earned" id="ov-victory-stars"></div>
+  <p id="ov-victory-text" style="font-size:24px;max-width:480px"></p>
+  <div id="ov-victory-chest"></div>
+  <button class="big-btn" id="btn-victory-ok">Continuer ⭐</button>
+</div>
+
+<div class="overlay" id="ov-evo">
+  <h2 id="ov-evo-title">✨ Ta mascotte évolue ! ✨</h2>
+  <div class="evo-stage" id="ov-evo-moji"></div>
+  <p id="ov-evo-text" style="font-size:26px;font-weight:700"></p>
+  <button class="big-btn" id="btn-evo-ok">Waouh ! 🌟</button>
+</div>
+
+<!-- zone d'impression (remplie dynamiquement) -->
+<div id="print-zone"></div>
+<script>
+/* ═════════════════════════════════════════════════════════════
+   NOYAU : stockage sûr, horloge, état, audio, utilitaires
+   ═════════════════════════════════════════════════════════════ */
+'use strict';
+const EA = window.EA = {}; // espace global (aussi utilisé par les auto-tests)
+
+/* ---------- Horloge décalable (tests de répétition espacée) ---------- */
+EA.debug = {
+  dayOffset: 0,
+  setDayOffset(n){ this.dayOffset = n|0; }
+};
+function now(){ return Date.now() + EA.debug.dayOffset * 86400000; }
+function todayKey(){ // AAAA-MM-JJ local
+  const d = new Date(now());
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function daysBetween(k1, k2){ // clés AAAA-MM-JJ
+  return Math.round((new Date(k2) - new Date(k1)) / 86400000);
+}
+EA.now = now; EA.todayKey = todayKey;
+
+/* ---------- Stockage sûr : localStorage + repli mémoire ---------- */
+const Store = (function(){
+  let mem = {}, usable = false;
+  try {
+    const t = '__ea_test__';
+    localStorage.setItem(t, '1'); localStorage.removeItem(t);
+    usable = true;
+  } catch(e){ usable = false; }
+  return {
+    usable,
+    get(k){ try { return usable ? localStorage.getItem(k) : (k in mem ? mem[k] : null); } catch(e){ return (k in mem ? mem[k] : null); } },
+    set(k,v){ mem[k]=v; try { if (usable) localStorage.setItem(k,v); } catch(e){ /* quota/privé : repli mémoire */ } },
+  };
+})();
+EA.Store = Store;
+
+/* ---------- État global ---------- */
+const SAVE_KEY = 'ecoleAventureV1';
+let S = null; // état sauvegardé
+
+function defaultState(){
+  return {
+    v: 1,
+    setupDone: false,
+    profiles: [],           // [{...profil}]
+    lastExport: 0,          // timestamp du dernier export JSON
+    activeProfile: null,    // id du profil en cours
+  };
+}
+function defaultProfile(theme, name, age){
+  return {
+    id: theme, theme, name, age,
+    pendingPaper: null,
+    coins: 0,
+    streak: { count: 0, lastDay: null, shields: 1 },
+    accessories: { owned: [], worn: null },
+    skills: {},             // skillId -> état pédagogique (créé à la volée)
+    stars: {},              // skillId -> 0..3
+    missionsToday: 0, missionsDay: null,
+    evoSeen: 0,             // dernier stade d'évolution célébré
+    chestSeed: 0,
+    settings: { missionLen: 6, subjectsOff: [], levelOverride: {} },
+  };
+}
+function skillState(p, id){
+  if (!p.skills[id]) p.skills[id] = {
+    box: 0,                 // boîte de Leitner 0..4
+    due: todayKey(),        // prochaine révision due (clé jour)
+    level: 1,               // cran de difficulté 1..3
+    upStreak: 0, downErr: 0,
+    attempts: [],           // [{d:jour, rep, ok, ctx, transfer}] (60 max)
+    mastered: false,
+    singleCtx: false,       // « comprise dans un seul contexte »
+    seenCtx: [],            // contextes déjà rencontrés
+    recent: [],             // signatures servies [{sig,t}] anti-répétition 7 j
+    lastTpl: null,
+  };
+  return p.skills[id];
+}
+function save(){
+  // horodate le profil actif : sert à la fusion multi-appareils
+  if (S.activeProfile){
+    const p = S.profiles.find(x => x.id === S.activeProfile);
+    if (p) p.touched = now();
+  }
+  Store.set(SAVE_KEY, JSON.stringify(S));
+}
+function load(){
+  const raw = Store.get(SAVE_KEY);
+  if (raw) { try { S = JSON.parse(raw); } catch(e){ S = null; } }
+  if (!S || !S.v) S = defaultState();
+  migrate(S);
+}
+/* Migration douce : complète les champs ajoutés après coup (fiches, tracé)
+   sans jamais toucher aux données existantes. */
+function migrate(s){
+  if (!Array.isArray(s.sheets)) s.sheets = [];   // registre des fiches imprimées
+  if (!s.sheetSeq) s.sheetSeq = 1;               // compteur d'identifiants
+  if (!s.sync) s.sync = { url:'', lastSync:0 };  // synchronisation multi-appareils
+  (s.profiles||[]).forEach(p => {
+    if (!('pendingPaper' in p)) p.pendingPaper = null; // récompense fiche en attente de célébration
+    if (!('touched' in p)) p.touched = 0;              // horodatage d'activité (fusion de sync)
+  });
+  return s;
+}
+EA.save = save; EA.state = () => S;
+
+/* ---------- Utilitaires ---------- */
+function rnd(n){ return Math.floor(Math.random()*n); }
+function rndInt(a,b){ return a + rnd(b-a+1); }
+function pick(arr){ return arr[rnd(arr.length)]; }
+function shuffle(arr){ const a = arr.slice(); for (let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function $(id){ return document.getElementById(id); }
+function el(html){ const d=document.createElement('div'); d.innerHTML=html; return d.firstElementChild; }
+EA.util = { rnd, rndInt, pick, shuffle };
+
+/* ---------- Écrans ---------- */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+/* ---------- Audio : speechSynthesis avec repli visuel ---------- */
+const Voice = (function(){
+  let frVoice = null, enVoice = null, ready = false;
+  const synth = window.speechSynthesis || null;
+  function pickVoices(){
+    if (!synth) return;
+    const vs = synth.getVoices() || [];
+    frVoice = vs.find(v => /^fr[-_]/i.test(v.lang)) || vs.find(v => /fr/i.test(v.lang)) || null;
+    enVoice = vs.find(v => /^en[-_]/i.test(v.lang)) || vs.find(v => /en/i.test(v.lang)) || null;
+    ready = true;
+  }
+  if (synth) { pickVoices(); synth.onvoiceschanged = pickVoices; }
+  function speak(text, lang){
+    if (!synth) return false;
+    if (!ready) pickVoices();
+    const v = (lang === 'en') ? enVoice : frVoice;
+    if (!v && lang === 'en' && !enVoice) return false; // pas de voix EN → repli visuel
+    try {
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      if (v) u.voice = v;
+      u.lang = v ? v.lang : (lang === 'en' ? 'en-US' : 'fr-FR');
+      u.rate = 0.92; u.pitch = 1.1;
+      const c = $('ex-consigne');
+      if (c) { c.classList.add('speaking'); u.onend = () => c.classList.remove('speaking'); }
+      synth.speak(u);
+      return true;
+    } catch(e){ return false; }
+  }
+  return { speak, hasFr: () => !!frVoice || !!synth, hasEn: () => !!enVoice };
+})();
+EA.Voice = Voice;
+
+/* ---------- Petits sons de victoire via WebAudio (aucun asset) ---------- */
+const Jingle = (function(){
+  let ctx = null;
+  function ac(){ try { ctx = ctx || new (window.AudioContext||window.webkitAudioContext)(); return ctx; } catch(e){ return null; } }
+  function tone(freq, t0, dur, type, vol){
+    const c = ac(); if (!c) return;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type||'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, c.currentTime + t0);
+    g.gain.linearRampToValueAtTime(vol||.18, c.currentTime + t0 + .02);
+    g.gain.exponentialRampToValueAtTime(.001, c.currentTime + t0 + dur);
+    o.connect(g).connect(c.destination);
+    o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + dur + .05);
+  }
+  return {
+    good(){ tone(660,0,.12); tone(880,.10,.18); },                        // petit "ding" positif
+    fanfare(){ [523,659,784,1047].forEach((f,i)=>tone(f,i*.13,.3,'triangle',.2)); },
+    coin(){ tone(988,0,.08,'square',.08); tone(1319,.06,.12,'square',.08); },
+    evo(){ [392,523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.11,.35,'triangle',.2)); },
+  };
+})();
+EA.Jingle = Jingle;
+
+/* ---------- Thèmes (habillage complet par univers) ---------- */
+const THEMES = {
+  licorne: {
+    label: 'Licornes', pmoji: '🦄',
+    evo: ['🥚','🐣','🦄','🌈🦄','🦄✨🪽'],   // œuf → bébé → jeune → adulte → légendaire
+    evoNames: ['Œuf magique','Bébé licorne','Jeune licorne','Licorne arc-en-ciel','Licorne ailée légendaire'],
+    islands: {
+      math:    { name: "Île des Nombres Arc-en-ciel", moji: '🌈' },
+      fr:      { name: "Forêt des Mots Étoilés",      moji: '🌸' },
+      en:      { name: "Lagon de l'Anglais",          moji: '🐚' },
+      logique: { name: "Château de la Logique",       moji: '🏰' },
+      argent:  { name: "Marché aux Trésors",          moji: '💎' },
+    },
+    cheer: ["Tu brilles comme une étoile filante !","Hiii ! Quelle belle aventure !","Le château des nuages t'applaudit !"],
+    ctxMoji: '🦄', victoryMoji: '🌈', confetti: ['🌈','⭐','💖','🦄','✨'],
+  },
+  dino: {
+    label: 'Dinosaures', pmoji: '🦕',
+    evo: ['🥚','🐣','🦖','🦖🌋','🦖👑✨'],
+    evoNames: ['Œuf fossile','Bébé dino','Jeune T-Rex','T-Rex du volcan','T-Rex doré légendaire'],
+    islands: {
+      math:    { name: "Vallée des Nombres",     moji: '🦴' },
+      fr:      { name: "Jungle des Mots",        moji: '🌴' },
+      en:      { name: "Lagon de l'Anglais",     moji: '🏝️' },
+      logique: { name: "Volcan de la Logique",   moji: '🌋' },
+      argent:  { name: "Marché aux Trésors",     moji: '💎' },
+    },
+    cheer: ["GRRRAO ! Quel explorateur !","Le volcan gronde de joie !","Tu creuses, tu creuses, et tu trouves !"],
+    ctxMoji: '🦕', victoryMoji: '🌋', confetti: ['🌋','⭐','🦖','🦴','✨'],
+  },
+};
+EA.THEMES = THEMES;
+
+/* Accessoires de la boutique (cosmétique pur, payé en pièces d'effort) */
+const SHOP_ITEMS = [
+  { id:'couronne', moji:'👑', name:'Couronne',  price:40 },
+  { id:'lunettes', moji:'🕶️', name:'Lunettes', price:20 },
+  { id:'chapeau',  moji:'🎩', name:'Chapeau',   price:30 },
+  { id:'noeud',    moji:'🎀', name:'Nœud',      price:20 },
+  { id:'casquette',moji:'🧢', name:'Casquette', price:25 },
+  { id:'fleur',    moji:'🌺', name:'Fleur',     price:20 },
+  { id:'etoile',   moji:'💫', name:'Étoile',    price:35 },
+  { id:'ballon',   moji:'🎈', name:'Ballon',    price:25 },
+];
+
+/* Messages de feedback — état d'esprit de croissance (Dweck) :
+   on félicite l'effort et la stratégie, jamais « l'intelligence ». */
+const PRAISE = [
+  "Tu as trouvé une stratégie ! 💪","Bien joué, tu t'es appliqué·e !","Tu t'es accroché·e, bravo !",
+  "Ton entraînement paie !","Quelle belle réflexion !","Tu progresses à chaque essai !",
+  "Tu as bien observé !","Super effort !",
+];
+const ENCOURAGE = [
+  "Presque ! Regarde bien l'indice… 🔎","Essaie encore, tu y es presque !","Prends ton temps, observe bien…",
+];
+const ERROR_OK = [
+  "Les erreurs font grandir ton cerveau ! 🧠🌱","Ce n'est pas grave, regarde la réponse…","On apprend en essayant ! Voici la réponse…",
+];
+/* ═════════════════════════════════════════════════════════════
+   SYNCHRONISATION MULTI-APPAREILS
+   — Fonctionne avec n'importe quel point d'accès JSON REST (GET/PUT),
+     typiquement une Firebase Realtime Database : une URL https se
+     terminant par .json, collée une fois dans l'espace parents de
+     chaque appareil.
+   — Philosophie : hors-ligne d'abord. L'app ne dépend JAMAIS du réseau ;
+     la sync est opportuniste (ouverture, fin de mission, validation de
+     fiche, retour en ligne) et silencieuse en cas d'échec.
+   — Fusion sans perte : on ne remplace pas, on FUSIONNE (voir mergeStates).
+     Arbitrages documentés : pièces = max des deux appareils (on ne vole
+     jamais une pièce gagnée ; au pire un doublon rare et indolore) ;
+     par compétence, on garde la version la plus avancée ; étoiles = max ;
+     accessoires = union ; le reste suit le profil le plus récemment actif.
+   ═════════════════════════════════════════════════════════════ */
+
+const APP_VERSION = '2.1.0';
+
+function deviceId(){
+  if (!S.deviceId) { S.deviceId = 'd' + Math.random().toString(36).slice(2, 10); save(); }
+  return S.deviceId;
+}
+
+/* ---------- Fusion de deux états complets ---------- */
+function mergeProfiles(a, b){
+  const [fresh, old] = (a.touched || 0) >= (b.touched || 0) ? [a, b] : [b, a];
+  const p = JSON.parse(JSON.stringify(fresh));
+  // Compétences : ne jamais perdre l'avancement fait sur l'autre appareil.
+  Object.keys(old.skills || {}).forEach(id => {
+    const so = old.skills[id], sf = p.skills[id];
+    if (!sf) { p.skills[id] = JSON.parse(JSON.stringify(so)); return; }
+    const lastO = so.attempts.length ? so.attempts[so.attempts.length - 1].d : '';
+    const lastF = sf.attempts.length ? sf.attempts[sf.attempts.length - 1].d : '';
+    // version la plus avancée : dernière activité la plus récente, puis nb de tentatives
+    if (lastO > lastF || (lastO === lastF && so.attempts.length > sf.attempts.length)){
+      p.skills[id] = JSON.parse(JSON.stringify(so));
+      p.skills[id].mastered = p.skills[id].mastered || sf.mastered;
+    } else {
+      sf.mastered = sf.mastered || so.mastered;
+    }
+  });
+  Object.keys(old.stars || {}).forEach(k => { p.stars[k] = Math.max(p.stars[k] || 0, old.stars[k] || 0); });
+  p.accessories.owned = [...new Set([...(p.accessories.owned || []), ...((old.accessories && old.accessories.owned) || [])])];
+  p.coins = Math.max(p.coins || 0, old.coins || 0);
+  p.evoSeen = Math.max(p.evoSeen || 0, old.evoSeen || 0);
+  if (!p.pendingPaper && old.pendingPaper) p.pendingPaper = old.pendingPaper;
+  if ((old.streak && old.streak.count || 0) > (p.streak && p.streak.count || 0)
+      && (old.streak.lastDay || '') >= (p.streak.lastDay || '')) p.streak = old.streak;
+  p.touched = Math.max(a.touched || 0, b.touched || 0);
+  return p;
+}
+function mergeStates(local, remote){
+  if (!remote || typeof remote !== 'object' || !Array.isArray(remote.profiles) || !remote.v) return local;
+  const out = JSON.parse(JSON.stringify(local));
+  out.setupDone = local.setupDone || remote.setupDone;
+  out.lastExport = Math.max(local.lastExport || 0, remote.lastExport || 0);
+  out.sheetSeq = Math.max(local.sheetSeq || 1, remote.sheetSeq || 1);
+  const ids = [...new Set([...(local.profiles || []).map(p => p.id), ...(remote.profiles || []).map(p => p.id)])];
+  out.profiles = ids.map(id => {
+    const a = (local.profiles || []).find(p => p.id === id);
+    const b = (remote.profiles || []).find(p => p.id === id);
+    return (a && b) ? mergeProfiles(a, b) : JSON.parse(JSON.stringify(a || b));
+  });
+  const byId = new Map();
+  [...(local.sheets || []), ...(remote.sheets || [])].forEach(sh => {
+    const prev = byId.get(sh.id);
+    if (!prev || (prev.status === 'pending' && sh.status !== 'pending')) byId.set(sh.id, sh);
+  });
+  out.sheets = [...byId.values()].slice(-80);
+  return out;
+}
+EA.mergeStates = mergeStates;
+
+/* ---------- Client de synchronisation ---------- */
+/* URL valide : https + .json (Firebase) ; http://localhost toléré (tests) */
+function validSyncUrl(u){
+  return /^https:\/\/[^\s]+\.json(\?[^\s]*)?$/.test(u || '')
+      || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/[^\s]*\.json(\?[^\s]*)?$/.test(u || '');
+}
+EA.validSyncUrl = validSyncUrl;
+
+const Sync = EA.Sync = {
+  state: { running:false, last:'jamais', lastTime:0 },
+  configured(){ return !!(S.sync && validSyncUrl(S.sync.url)); },
+  async fetchJson(url, opts){
+    const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const t = setTimeout(() => { if (ctl) ctl.abort(); }, 12000);
+    try {
+      const r = await fetch(url, Object.assign({ signal: ctl ? ctl.signal : undefined }, opts || {}));
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const txt = await r.text();
+      return txt ? JSON.parse(txt) : null;
+    } finally { clearTimeout(t); }
+  },
+  async run(reason){
+    if (!this.configured() || this.state.running) return false;
+    if (typeof navigator !== 'undefined' && 'onLine' in navigator && !navigator.onLine){
+      this.state.last = 'hors-ligne (reprendra au wi-fi)'; this.refreshUi(); return false;
+    }
+    this.state.running = true;
+    try {
+      const remote = await this.fetchJson(S.sync.url);
+      const keepSync = S.sync, keepActive = S.activeProfile, keepDevice = S.deviceId;
+      const merged = migrate(mergeStates(S, remote));
+      merged.sync = keepSync; merged.activeProfile = keepActive; merged.deviceId = keepDevice;
+      S = merged; save();
+      const payload = JSON.parse(JSON.stringify(S));
+      delete payload.activeProfile; delete payload.sync; delete payload.deviceId;
+      payload.syncedAt = now(); payload.syncedBy = deviceId();
+      await this.fetchJson(S.sync.url, {
+        method:'PUT', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(payload),
+      });
+      S.sync.lastSync = now(); save();
+      this.state.last = 'ok'; this.state.lastTime = now();
+      this.refreshUi(reason);
+      return true;
+    } catch(e){
+      this.state.last = 'erreur (' + (e && e.message || e) + ')';
+      this.refreshUi();
+      return false;
+    } finally { this.state.running = false; }
+  },
+  describe(){
+    if (!S.sync || !S.sync.url) return 'Non configurée : la progression reste locale à cet appareil.';
+    const when = S.sync.lastSync ? new Date(S.sync.lastSync).toLocaleString('fr-FR') : 'jamais';
+    return `Dernière synchronisation : ${when} — état : ${this.state.last}.`;
+  },
+  refreshUi(reason){
+    const st = $('sync-status'); if (st) st.textContent = this.describe();
+    // après une sync réussie hors mission, on rafraîchit l'écran visible
+    if (this.state.last === 'ok' && !Mission){
+      if ($('scr-home').classList.contains('active') && S.setupDone) renderHome();
+      else if ($('scr-map').classList.contains('active') && activeProfile()) renderMap();
+      else if ($('scr-parent').classList.contains('active')) { renderDashboard(); renderSheetsPending(); }
+    }
+  },
+};
+/* ═════════════════════════════════════════════════════════════
+   BANQUES DE CONTENUS + GÉNÉRATEURS D'EXERCICES
+   — Pour enrichir : ajouter des entrées dans les banques ci-dessous
+     (mots, phrases, vocabulaire, étapes d'algorithmes) ou de
+     nouveaux gabarits dans les générateurs GEN[skillId].
+   — Chaque générateur reçoit (level 1-3, rep, ctx, p=profil) et rend :
+     { type:'qcm'|'order'|'grid', consigne, speech:{text,lang}, visual,
+       choices|tokens|grid, hint, explain, sig, big }
+   ═════════════════════════════════════════════════════════════ */
+
+/* ---------- Matières ---------- */
+const SUBJECTS = {
+  math:    { label:'Maths' },
+  fr:      { label:'Français' },
+  en:      { label:'Anglais' },
+  logique: { label:'Logique' },
+  argent:  { label:'Argent' },
+};
+
+/* ---------- Catalogue des compétences (ordre = chemin de nœuds) ---------- */
+const SKILLS = [
+  // ── 3-5 ans (pré-lecteur) ──
+  { id:'m_compte10', subject:'math', band:'pre', name:'Compter jusqu’à 10', reps:['concret','image','abstrait'], ctxs:['univers','stand','marche','neutre'] },
+  { id:'m_comparer', subject:'math', band:'pre', name:'Comparer des quantités', reps:['concret','image','abstrait'], ctxs:['univers','marche','neutre'] },
+  { id:'m_formes',   subject:'math', band:'pre', name:'Formes et couleurs',     reps:['concret','image'],           ctxs:['univers','neutre'] },
+  { id:'m_compte20', subject:'math', band:'pre', name:'Compter jusqu’à 20', reps:['concret','image','abstrait'], ctxs:['univers','stand','marche','neutre'] },
+  { id:'f_prenom',   subject:'fr',   band:'pre', name:'Reconnaître son prénom', reps:['concret','image'],           ctxs:['univers','neutre'] },
+  { id:'f_lettres',  subject:'fr',   band:'pre', name:'Reconnaître les lettres',reps:['concret','image'],           ctxs:['univers','neutre'] },
+  { id:'f_sons',     subject:'fr',   band:'pre', name:'Les lettres et leurs sons', reps:['concret','image'],        ctxs:['univers','neutre'] },
+  { id:'t_maj',      subject:'fr',   band:'pre', name:'Tracer les grandes lettres', reps:['pointille','estompe'], ctxs:['neutre'], trace:true },
+  { id:'t_chiffres', subject:'fr',   band:'pre', name:'Tracer les chiffres',        reps:['pointille','estompe'], ctxs:['neutre'], trace:true },
+  { id:'a_animaux',  subject:'en',   band:'pre', name:'Les animaux en anglais', reps:['concret','image'],           ctxs:['univers','neutre'] },
+  { id:'a_couleurs', subject:'en',   band:'pre', name:'Les couleurs en anglais',reps:['concret','image'],           ctxs:['univers','neutre'] },
+  { id:'a_nombres',  subject:'en',   band:'pre', name:'Les nombres en anglais', reps:['concret','image'],           ctxs:['univers','neutre'] },
+  { id:'l_suites',   subject:'logique', band:'pre', name:'Suites logiques',     reps:['concret','image'],           ctxs:['univers','neutre'] },
+  { id:'l_intrus',   subject:'logique', band:'pre', name:'Trouver l’intrus', reps:['concret','image'],         ctxs:['univers','neutre'] },
+  // ── 6-8 ans (lecteur) ──
+  { id:'m_add10',   subject:'math', band:'lec', name:'Additions jusqu’à 10',  reps:['concret','image','abstrait'], ctxs:['stand','marche','univers','neutre'] },
+  { id:'m_add20',   subject:'math', band:'lec', name:'Additions jusqu’à 20',  reps:['concret','image','abstrait'], ctxs:['stand','marche','univers','neutre'] },
+  { id:'m_sous',    subject:'math', band:'lec', name:'Soustractions',              reps:['concret','image','abstrait'], ctxs:['stand','marche','univers','neutre'] },
+  { id:'m_tables',  subject:'math', band:'lec', name:'Tables ×2 ×5 ×10',           reps:['concret','image','abstrait'], ctxs:['stand','marche','univers','neutre'] },
+  { id:'m_prob',    subject:'math', band:'lec', name:'Petits problèmes',           reps:['image','abstrait'],           ctxs:['stand','marche','univers'] },
+  { id:'m_monnaie', subject:'math', band:'lec', name:'La monnaie en euros',        reps:['concret','abstrait'],         ctxs:['stand','marche','neutre'] },
+  { id:'f_lecture', subject:'fr',   band:'lec', name:'Lire et comprendre',   reps:['concret','image'], ctxs:['univers','neutre'] },
+  { id:'f_ortho',   subject:'fr',   band:'lec', name:'Orthographe',          reps:['concret','image'], ctxs:['univers','neutre'] },
+  { id:'f_phrase',  subject:'fr',   band:'lec', name:'Phrases en ordre',     reps:['concret','image'], ctxs:['univers','neutre'] },
+  { id:'t_min',      subject:'fr',  band:'lec', name:'Écrire les minuscules', reps:['pointille','estompe'], ctxs:['neutre'], trace:true },
+  { id:'t_chiffres2',subject:'fr',  band:'lec', name:'Écrire les chiffres',   reps:['pointille','estompe'], ctxs:['neutre'], trace:true },
+  { id:'a_present', subject:'en',   band:'lec', name:'Se présenter',         reps:['concret','image'], ctxs:['univers','neutre'] },
+  { id:'a_food',    subject:'en',   band:'lec', name:'La nourriture',        reps:['concret','image'], ctxs:['stand','marche','neutre'] },
+  { id:'a_animaux2',subject:'en',   band:'lec', name:'Les animaux',          reps:['concret','image'], ctxs:['univers','neutre'] },
+  { id:'a_dialogue',subject:'en',   band:'lec', name:'Mini-dialogues',       reps:['concret','image'], ctxs:['marche','neutre'] },
+  { id:'l_fleches', subject:'logique', band:'lec', name:'Guider sur la grille', reps:['concret','image'], ctxs:['univers','neutre'] },
+  { id:'l_boucles', subject:'logique', band:'lec', name:'Les boucles',          reps:['concret','image'], ctxs:['univers','neutre'] },
+  { id:'l_algo',    subject:'logique', band:'lec', name:'Algorithmes du quotidien', reps:['concret','image'], ctxs:['stand','neutre'] },
+  { id:'g_benefice',subject:'argent', band:'lec', name:'Prix et bénéfice',        reps:['concret','abstrait'], ctxs:['stand','marche'] },
+  { id:'g_verres',  subject:'argent', band:'lec', name:'Le stand de boissons',    reps:['concret','abstrait'], ctxs:['stand'] },
+  { id:'g_repartir',subject:'argent', band:'lec', name:'Dépenser, économiser, donner', reps:['concret','abstrait'], ctxs:['stand','marche','neutre'] },
+];
+const SKILL_BY_ID = {}; SKILLS.forEach(s => SKILL_BY_ID[s.id] = s);
+EA.SKILLS = SKILLS; EA.SKILL_BY_ID = SKILL_BY_ID;
+
+/* ---------- Banques partagées ---------- */
+const COUNT_OBJS = [
+  { moji:'🍎', nom:'pommes' }, { moji:'🍋', nom:'citrons' }, { moji:'🍓', nom:'fraises' },
+  { moji:'⭐', nom:'étoiles' }, { moji:'🌸', nom:'fleurs' }, { moji:'🐚', nom:'coquillages' },
+  { moji:'🦴', nom:'os' }, { moji:'🍃', nom:'feuilles' }, { moji:'🧁', nom:'gâteaux' }, { moji:'🎈', nom:'ballons' },
+];
+const KID_NAMES = ['Léo','Mia','Sami','Aya','Tom','Lina'];
+/* Contextes narratifs : phrase d'addition / soustraction par contexte.
+   {A}{B} nombres, {O} objet/boisson, {N} prénom. */
+const CTX_STORY = {
+  stand: {
+    intro:'🍹 Au stand de boissons…',
+    obj:[{moji:'🧃',nom:'bissaps'},{moji:'🍋',nom:'limonades à la menthe'},{moji:'🥤',nom:'citrons pressés'},{moji:'🍹',nom:'jus de mangue'}],
+    add:'Tu vends {A} {O} le matin et {B} l’après-midi. Combien de verres en tout ?',
+    sub:'Tu prépares {A} {O}, tu en vends {B}. Combien en reste-t-il ?',
+  },
+  marche: {
+    intro:'🧺 Au marché, en voyage…',
+    obj:[{moji:'🥭',nom:'mangues'},{moji:'🍍',nom:'ananas'},{moji:'🍌',nom:'bananes'},{moji:'🥥',nom:'noix de coco'}],
+    add:'{N} achète {A} {O}, puis encore {B}. Combien de {O} en tout ?',
+    sub:'{N} a {A} {O} et en donne {B}. Combien lui en reste-t-il ?',
+  },
+  univers: {
+    licorne:{ obj:[{moji:'🦄',nom:'licornes'},{moji:'⭐',nom:'étoiles'},{moji:'🌈',nom:'arcs-en-ciel'},{moji:'🧁',nom:'gâteaux magiques'}],
+      add:'{A} {O} jouent dans la prairie étoilée. {B} arrivent du château. Combien en tout ?',
+      sub:'{A} {O} dansent. {B} rentrent au château dans les nuages. Combien en reste-t-il ?' },
+    dino:{ obj:[{moji:'🦕',nom:'dinos'},{moji:'🦴',nom:'os de dino'},{moji:'🌋',nom:'pierres de volcan'},{moji:'🍃',nom:'grandes feuilles'}],
+      add:'{A} {O} sont dans la jungle. {B} sortent du volcan. Combien en tout ?',
+      sub:'{A} {O} jouent près du volcan. {B} vont dormir. Combien en reste-t-il ?' },
+  },
+  neutre: {
+    obj: COUNT_OBJS,
+    add:'{N} a {A} {O}. Il en reçoit {B} de plus. Combien en a-t-il en tout ?',
+    sub:'{N} a {A} {O}. Il en donne {B}. Combien lui en reste-t-il ?',
+  },
+};
+function ctxObj(ctx, p){
+  if (ctx === 'univers') return pick(CTX_STORY.univers[p.theme].obj);
+  return pick((CTX_STORY[ctx]||CTX_STORY.neutre).obj);
+}
+function ctxStory(ctx, p, kind){ // kind: 'add'|'sub'
+  const c = (ctx === 'univers') ? CTX_STORY.univers[p.theme] : (CTX_STORY[ctx]||CTX_STORY.neutre);
+  return c[kind];
+}
+function fillStory(tpl, A, B, o, name){
+  return tpl.replace(/\{A\}/g,A).replace(/\{B\}/g,B).replace(/\{O\}/g,o.nom).replace(/\{N\}/g,name);
+}
+
+/* ---------- Aides visuelles (concret → imagé → abstrait) ---------- */
+function mojiGroup(moji, n){
+  let out = '';
+  for (let i=0;i<n;i++) out += moji + (i%5===4 ? '<br>' : '');
+  return '<div class="vgroup">' + (n>0 ? out : '∅') + '</div>';
+}
+function barGroup(n, color){
+  let segs = '';
+  for (let i=0;i<n;i++) segs += '<div class="bar-seg"' + (color?' style="background:'+color+'"':'') + '></div>';
+  return '<div class="vgroup"><div class="bars">' + segs + '</div><div style="font-size:22px;font-weight:800">' + n + '</div></div>';
+}
+function numChoices(correct, distract){ // fabrique 4 choix mélangés, distracteurs plausibles
+  const set = new Set([correct]);
+  const opts = [correct];
+  for (const d of distract){ if (d >= 0 && !set.has(d)) { set.add(d); opts.push(d); } if (opts.length >= 4) break; }
+  let guard = 0;
+  while (opts.length < 4 && guard++ < 30){ const d = correct + rndInt(-3,3); if (d >= 0 && !set.has(d)) { set.add(d); opts.push(d); } }
+  return shuffle(opts).map(v => ({ html: String(v), ok: v === correct, val: v }));
+}
+
+/* ---------- Vocabulaire anglais ---------- */
+const EN_ANIMALS = [
+  {en:'dog',moji:'🐶',fr:'chien'},{en:'cat',moji:'🐱',fr:'chat'},{en:'bird',moji:'🐦',fr:'oiseau'},
+  {en:'fish',moji:'🐟',fr:'poisson'},{en:'horse',moji:'🐴',fr:'cheval'},{en:'cow',moji:'🐮',fr:'vache'},
+  {en:'lion',moji:'🦁',fr:'lion'},{en:'rabbit',moji:'🐰',fr:'lapin'},{en:'elephant',moji:'🐘',fr:'éléphant'},
+];
+const EN_COLORS = [
+  {en:'red',moji:'🔴',fr:'rouge'},{en:'blue',moji:'🔵',fr:'bleu'},{en:'green',moji:'🟢',fr:'vert'},
+  {en:'yellow',moji:'🟡',fr:'jaune'},{en:'orange',moji:'🟠',fr:'orange'},{en:'purple',moji:'🟣',fr:'violet'},
+];
+const EN_NUMBERS = [
+  {en:'one',n:1},{en:'two',n:2},{en:'three',n:3},{en:'four',n:4},{en:'five',n:5},
+  {en:'six',n:6},{en:'seven',n:7},{en:'eight',n:8},{en:'nine',n:9},{en:'ten',n:10},
+];
+const EN_FOOD = [
+  {en:'apple',moji:'🍎',fr:'pomme'},{en:'bread',moji:'🍞',fr:'pain'},{en:'milk',moji:'🥛',fr:'lait'},
+  {en:'water',moji:'💧',fr:'eau'},{en:'banana',moji:'🍌',fr:'banane'},{en:'egg',moji:'🥚',fr:'œuf'},
+  {en:'cheese',moji:'🧀',fr:'fromage'},{en:'rice',moji:'🍚',fr:'riz'},{en:'orange juice',moji:'🍊',fr:'jus d’orange'},
+];
+/* Mini-dialogues : [question anglaise, bonne réponse, distracteurs] */
+const EN_DIALOGUES = [
+  { q:'Hello! What’s your name?', a:'My name is {kid}.', d:['I am seven.','Thank you!','Good night!'] },
+  { q:'How old are you?', a:'I am {age}.', d:['My name is {kid}.','It’s a dog.','Goodbye!'] },
+  { q:'How are you today?', a:'I’m fine, thank you!', d:['I am {age}.','It’s blue.','Two apples, please.'] },
+  { q:'Do you want some water?', a:'Yes, please!', d:['My name is {kid}.','I’m fine!','It’s a cat.'] },
+  { q:'Here is your juice!', a:'Thank you very much!', d:['What’s your name?','I am {age}.','It’s green.'] },
+  { q:'Goodbye, see you soon!', a:'Goodbye!', d:['Yes, please!','My name is {kid}.','I’m fine!'] },
+  { q:'What would you like to eat?', a:'An apple, please.', d:['I’m fine!','Goodbye!','I am {age}.'] },
+  { q:'Where are you from?', a:'I’m from France.', d:['I’m fine!','Yes, please!','It’s a fish.'] },
+];
+const EN_PRESENT = [
+  { fr:'Bonjour !', en:'Hello!', d:['Goodbye!','Please!','Cat!'] },
+  { fr:'Je m’appelle {kid}.', en:'My name is {kid}.', d:['I am fine.','Thank you!','I like dogs.'] },
+  { fr:'J’ai {age} ans.', en:'I am {age} years old.', d:['My name is {kid}.','I’m from France.','Good morning!'] },
+  { fr:'Merci !', en:'Thank you!', d:['Hello!','Please!','Sorry!'] },
+  { fr:'S’il te plaît', en:'Please', d:['Thank you','Hello','Goodbye'] },
+  { fr:'Au revoir !', en:'Goodbye!', d:['Hello!','Yes!','My name is {kid}.'] },
+  { fr:'Oui / Non', en:'Yes / No', d:['Hello / Bye','Cat / Dog','One / Two'] },
+];
+
+/* ---------- Français ---------- */
+const FR_LETTRES = 'ABCDEFGHIJLMNOPRSTUV'.split('');
+const FR_SONS = [ // lettre initiale ↔ mot illustré
+  {l:'A', moji:'🍍', mot:'ananas'},{l:'B', moji:'🍌', mot:'banane'},{l:'C', moji:'🐱', mot:'chat'},
+  {l:'D', moji:'🦕', mot:'dinosaure'},{l:'E', moji:'🐘', mot:'éléphant'},{l:'F', moji:'🌸', mot:'fleur'},
+  {l:'L', moji:'🦁', mot:'lion'},{l:'M', moji:'🏠', mot:'maison'},{l:'O', moji:'🐦', mot:'oiseau'},
+  {l:'P', moji:'🍎', mot:'pomme'},{l:'S', moji:'☀️', mot:'soleil'},{l:'T', moji:'🐢', mot:'tortue'},
+  {l:'V', moji:'🚗', mot:'voiture'},{l:'R', moji:'🌈', mot:'arc-en-ciel… non ! robot 🤖', mot2:'robot'},
+];
+const FR_ORTHO = [ // [correct, erreurs plausibles]
+  ['maison',['mézon','maizon','mèson']],['chat',['cha','chas','chatte']],['école',['écolle','écol','ékole']],
+  ['jardin',['jardain','jardun','gardin']],['oiseau',['oizeau','oiseu','oisau']],['garçon',['garson','garcon','garssont']],
+  ['toujours',['toujour','tougours','toujurs']],['beaucoup',['baucoup','beaucou','bocou']],
+  ['famille',['famile','fammille','famiye']],['bonjour',['bonjours','bonjur','bongour']],
+  ['citron',['sitron','citrom','cytron']],['limonade',['limonnade','limonad','limonade… non : limonaide']],
+  ['soleil',['solei','solleil','soleille']],['montagne',['montagn','montange','montagne… non : montaigne']],
+];
+// Nettoyage : certaines entrées «humoristiques» ci-dessus doivent rester de vrais distracteurs
+FR_ORTHO.forEach(e => { e[1] = e[1].map(w => w.includes(':') ? w.split(':').pop().trim() : w).filter(w => w !== e[0]); });
+const FR_PHRASES = [ // phrases à remettre en ordre (mots)
+  'Le chat boit du lait','Je joue dans le jardin','Maman prépare une bonne limonade',
+  'Le dinosaure mange des feuilles','La licorne vole dans le ciel','Nous vendons des jus au stand',
+  'Papa achète des mangues au marché','Le soleil brille ce matin','Mon petit frère adore les fraises',
+  'Les étoiles brillent la nuit',
+];
+const FR_LECTURE = [ // gabarits : texte + question + fabrique de choix
+  { make(p){ const n = pick(KID_NAMES), a = pick(EN_ANIMALS), c = pick([['rouge','🔴'],['bleu','🔵'],['vert','🟢'],['noir','⚫']]);
+      return { txt:`${n} a un ${a.fr} ${c[0]}. Il joue avec lui tous les jours.`,
+        q:`De quelle couleur est le ${a.fr} ?`, ok:c[0],
+        opts:[c[0], ...shuffle(['rouge','bleu','vert','noir','jaune'].filter(x=>x!==c[0])).slice(0,2)] }; } },
+  { make(p){ const n = pick(KID_NAMES), o = pick(COUNT_OBJS), k = rndInt(2,6);
+      return { txt:`Le matin, ${n} mange ${k} ${o.nom} ${o.moji}.`, q:`Combien de ${o.nom} mange ${n} ?`,
+        ok:String(k), opts:[String(k),String(k+1),String(k-1)] }; } },
+  { make(p){ const a = pick(EN_ANIMALS), lieu = pick([['sous la table','sous la table'],['dans le jardin','dans le jardin'],['sur le lit','sur le lit']]);
+      return { txt:`Le ${a.fr} ${a.moji} dort ${lieu[0]} cet après-midi.`, q:`Où dort le ${a.fr} ?`,
+        ok:lieu[1], opts:[lieu[1], ...shuffle(['sous la table','dans le jardin','sur le lit','dans la voiture'].filter(x=>x!==lieu[1])).slice(0,2)] }; } },
+  { make(p){ const n = pick(KID_NAMES), b = pick(CTX_STORY.stand.obj), k = rndInt(2,5);
+      return { txt:`Au stand, ${n} vend ${k} ${b.nom} ${b.moji} à ses voisins.`, q:`Que vend ${n} ?`,
+        ok:'des ' + b.nom, opts:['des ' + b.nom, ...shuffle(CTX_STORY.stand.obj.filter(x=>x.nom!==b.nom)).slice(0,2).map(x=>'des '+x.nom)] }; } },
+  { make(p){ const meteo = pick([['il pleut','☔ un parapluie'],['il fait très chaud','🧢 une casquette'],['il neige','🧤 des gants']]);
+      const bons = ['☔ un parapluie','🧢 une casquette','🧤 des gants'];
+      return { txt:`Ce matin, ${meteo[0]}. Avant de sortir, je choisis le bon objet.`, q:`Que faut-il prendre ?`,
+        ok:meteo[1], opts:[meteo[1], ...shuffle(bons.filter(x=>x!==meteo[1]))] }; } },
+];
+
+/* ---------- Logique ---------- */
+const PATTERN_SETS = [ ['🔴','🔵'], ['⭐','🌙'], ['🍎','🍋'], ['🦄','🌈'], ['🦕','🌋'], ['🟩','🟨'], ['🌸','🍃'] ];
+const INTRUS_SETS = [
+  { fam:['🍎','🍌','🍓','🍇'], intrus:['🚗','🐟','⚽'] }, { fam:['🐶','🐱','🐰','🐮'], intrus:['🍕','🌂','🚀'] },
+  { fam:['🚗','🚌','🚒','🚜'], intrus:['🐘','🍩','🌵'] }, { fam:['⭐','🌙','☀️','☁️'], intrus:['🦖','🥦','🎩'] },
+  { fam:['🔵','🟦','💙','🫐'], intrus:['🍓','🌻','🦖'] },
+];
+const ALGO_DAILY = [
+  { titre:'se brosser les dents', steps:['Je mets le dentifrice 🪥','Je brosse mes dents ✨','Je rince ma bouche 💦','Je range la brosse 🧴'] },
+  { titre:'faire une limonade', steps:['Je presse les citrons 🍋','Je verse l’eau 💧','J’ajoute le sucre 🥄','Je mélange et je goûte 🥤'] },
+  { titre:'planter une graine', steps:['Je creuse un petit trou 🕳️','Je pose la graine 🌱','Je recouvre de terre 🟤','J’arrose un peu 💧'] },
+  { titre:'s’habiller le matin', steps:['J’enlève le pyjama 🩳','Je mets mes habits 👕','Je mets mes chaussettes 🧦','J’enfile mes chaussures 👟'] },
+  { titre:'préparer le stand', steps:['J’installe la table 🪑','Je pose les verres 🥤','J’écris les prix 🏷️','J’accueille les clients 👋'] },
+];
+
+/* ---------- Fabriques génériques ---------- */
+function qcmFromWords(correct, distracts, big){
+  const opts = shuffle([correct, ...distracts.slice(0,3)]);
+  return opts.map(o => ({ html: esc(o), ok: o === correct }));
+}
+function addSig(...parts){ return parts.join('|'); }
+
+/* Représentation d'une quantité selon le mode (Singapour : concret→imagé→abstrait) */
+function qtyVisual(rep, moji, n, color){
+  if (rep === 'concret') return mojiGroup(moji, n);
+  if (rep === 'image') return barGroup(n, color);
+  return '<div class="vgroup" style="font-size:52px;font-weight:800">' + n + '</div>';
+}
+
+/* ══════════ GÉNÉRATEURS ══════════ */
+const GEN = {};
+
+/* ---- Compter (3-5 ans) ---- */
+function genCount(max){
+  return function(level, rep, ctx, p){
+    const hi = level===1 ? Math.min(5,max) : level===2 ? Math.min(10,max) : max;
+    const n = rndInt(Math.max(1, hi-6), hi);
+    const o = ctxObj(ctx, p);
+    const tpl = pick(['combien','trouve','egal']);
+    let consigne, visual, choices, speech;
+    if (tpl === 'trouve' && rep === 'concret'){
+      // choix imagés : quelle carte montre N objets ?
+      consigne = `Trouve la carte avec ${n} ${o.nom} !`;
+      speech = { text: `Trouve la carte avec ${n} ${o.nom} !`, lang:'fr' };
+      visual = '<div class="vgroup" style="font-size:60px;font-weight:800">' + n + '</div>';
+      const alts = shuffle([n, Math.max(1,n-1), Math.min(max,n+1), n>2?n-2:n+2].filter((v,i,a)=>a.indexOf(v)===i)).slice(0,3);
+      if (!alts.includes(n)) alts[0] = n;
+      choices = shuffle(alts).map(v => ({ html: mojiGroup(o.moji, v), ok: v===n }));
+    } else {
+      consigne = tpl==='egal' ? `Compte bien : combien de ${o.nom} ?` : `Combien y a-t-il de ${o.nom} ?`;
+      speech = { text: consigne, lang:'fr' };
+      visual = qtyVisual(rep === 'abstrait' ? 'concret' : rep, o.moji, n); // compter exige de voir la quantité
+      choices = numChoices(n, [n+1, n-1, n+2]);
+    }
+    return { type:'qcm', consigne, speech, visual, choices, big: tpl==='trouve',
+      hint:`Compte avec ton doigt : ${o.moji}…`, explain:`Il y a ${n} ${o.nom}. ${o.moji.repeat(Math.min(n,10))}`,
+      sig: addSig('count', max, tpl, n, o.moji) };
+  };
+}
+GEN.m_compte10 = genCount(10);
+GEN.m_compte20 = genCount(20);
+
+/* ---- Comparer des quantités ---- */
+GEN.m_comparer = function(level, rep, ctx, p){
+  const hi = level===1?5:level===2?9:15;
+  let a = rndInt(1,hi), b = rndInt(1,hi);
+  while (b === a) b = rndInt(1,hi);
+  const o1 = ctxObj(ctx,p); let o2 = ctxObj(ctx,p);
+  const more = pick([true,false]);
+  const consigne = more ? 'Touche le groupe qui en a le PLUS !' : 'Touche le groupe qui en a le MOINS !';
+  const win = more ? Math.max(a,b) : Math.min(a,b);
+  const mk = v => rep==='image' ? barGroup(v, v===a?'var(--accent)':'var(--accent2)') :
+               rep==='abstrait' && level===3 ? '<div class="vgroup" style="font-size:52px;font-weight:800">'+v+'</div>' :
+               mojiGroup(v===a?o1.moji:o2.moji, v);
+  return { type:'qcm', consigne, speech:{text:consigne,lang:'fr'}, visual:'',
+    choices: shuffle([{html:mk(a), ok:a===win},{html:mk(b), ok:b===win}]), big:true,
+    hint:'Compte chaque groupe avec ton doigt 👆', explain:`${Math.max(a,b)} c’est plus que ${Math.min(a,b)} !`,
+    sig: addSig('comp', a, b, more) };
+};
+
+/* ---- Formes et couleurs ---- */
+const FORMES = [
+  {moji:'🔴', nom:'le rond rouge'},{moji:'🔵', nom:'le rond bleu'},{moji:'🟨', nom:'le carré jaune'},
+  {moji:'🟦', nom:'le carré bleu'},{moji:'🔺', nom:'le triangle rouge'},{moji:'⭐', nom:'l’étoile'},
+  {moji:'❤️', nom:'le cœur'},{moji:'🟢', nom:'le rond vert'},{moji:'🟪', nom:'le carré violet'},
+];
+GEN.m_formes = function(level, rep, ctx, p){
+  const n = level===1?3:4;
+  const opts = shuffle(FORMES).slice(0,n);
+  const target = pick(opts);
+  const consigne = `Trouve ${target.nom} !`;
+  return { type:'qcm', consigne, speech:{text:consigne,lang:'fr'}, visual:'',
+    choices: shuffle(opts).map(o => ({ html:o.moji, ok:o===target })), big:true,
+    hint:`On cherche ${target.nom}…`, explain:`${target.nom}, c’était ${target.moji} !`,
+    sig: addSig('formes', target.moji, opts.map(o=>o.moji).join('')) };
+};
+
+/* ---- Reconnaître son prénom ---- */
+GEN.f_prenom = function(level, rep, ctx, p){
+  const name = p.name;
+  const distract = new Set();
+  const pool = KID_NAMES.filter(n => n.toLowerCase() !== name.toLowerCase());
+  // variantes proches du prénom (lettres mélangées / première lettre changée)
+  if (name.length > 2){
+    const arr = name.split(''); const i = 1 + rnd(arr.length-1); const j = 1 + rnd(arr.length-1);
+    [arr[i],arr[j]] = [arr[j],arr[i]];
+    const mix = arr.join('');
+    if (mix.toLowerCase() !== name.toLowerCase()) distract.add(mix);
+    distract.add(pick('BCDLMRST'.split('')) + name.slice(1).toLowerCase());
+  }
+  shuffle(pool).slice(0,3).forEach(n => distract.add(n));
+  const opts = shuffle([name, ...shuffle([...distract]).slice(0, level===1?2:3)]);
+  const consigne = 'Touche TON prénom !';
+  const style = rep==='image' ? 'style="font-family:serif"' : ''; // variation de police = autre représentation
+  return { type:'qcm', consigne, speech:{text:`Touche ton prénom, ${name} !`,lang:'fr'}, visual:'',
+    choices: opts.map(o => ({ html:`<span ${style}>${esc(o)}</span>`, ok:o===name })),
+    hint:`Ton prénom commence par « ${esc(name[0])} »`, explain:`Ton prénom s’écrit ${esc(name)} !`,
+    sig: addSig('prenom', opts.join(',')) };
+};
+
+/* ---- Reconnaître les lettres ---- */
+GEN.f_lettres = function(level, rep, ctx, p){
+  const target = pick(FR_LETTRES);
+  const lower = rep === 'image'; // représentation 2 : minuscules
+  const others = shuffle(FR_LETTRES.filter(l => l !== target)).slice(0, level===1?2:3);
+  const disp = l => lower ? l.toLowerCase() : l;
+  const consigne = `Trouve la lettre « ${target} » !`;
+  return { type:'qcm', consigne, speech:{text:`Trouve la lettre ${target} !`,lang:'fr'}, visual:'',
+    choices: shuffle([target, ...others]).map(l => ({ html:disp(l), ok:l===target })), big:true,
+    hint:`La lettre ${target}… comme dans ${(FR_SONS.find(s=>s.l===target)||{mot:'…'}).mot} !`,
+    explain:`Voici la lettre ${target} ${lower?'(en minuscule : '+target.toLowerCase()+')':''}`,
+    sig: addSig('lettre', target, lower) };
+};
+
+/* ---- Lettres et sons ---- */
+GEN.f_sons = function(level, rep, ctx, p){
+  const item = pick(FR_SONS.filter(s => !s.mot2));
+  const tpl = pick(['son2lettre','lettre2img']);
+  if (tpl === 'son2lettre'){
+    const others = shuffle(FR_LETTRES.filter(l => l !== item.l)).slice(0, level===1?2:3);
+    const consigne = `${item.moji} « ${item.mot} » : par quelle lettre ça commence ?`;
+    return { type:'qcm', consigne, speech:{text:`${item.mot} ! Par quelle lettre commence ${item.mot} ?`,lang:'fr'},
+      visual:`<div class="vgroup" style="font-size:70px">${item.moji}</div>`,
+      choices: shuffle([item.l, ...others]).map(l => ({ html:l, ok:l===item.l })), big:true,
+      hint:`« ${item.mot[0].toUpperCase()}${item.mot[1]}… » écoute le début du mot !`,
+      explain:`${item.mot} commence par la lettre ${item.l} !`,
+      sig: addSig('son', item.l, 'a') };
+  }
+  const others = shuffle(FR_SONS.filter(s => s !== item && !s.mot2 && s.l !== item.l)).slice(0, level===1?2:3);
+  const consigne = `Quelle image commence par la lettre « ${item.l} » ?`;
+  return { type:'qcm', consigne, speech:{text:`Quelle image commence par la lettre ${item.l} ?`,lang:'fr'},
+    visual:`<div class="vgroup" style="font-size:56px;font-weight:800">${item.l}</div>`,
+    choices: shuffle([item, ...others]).map(s => ({ html:s.moji, ok:s===item })), big:true,
+    hint:`${item.l}… ${item.l}… comme ${item.mot} !`, explain:`${item.moji} ${item.mot} commence par ${item.l} !`,
+    sig: addSig('son', item.l, 'b') };
+};
+
+/* ---- Anglais : mots imagés (fabrique commune) ---- */
+function genVocab(bank, catFr){
+  return function(level, rep, ctx, p){
+    const item = pick(bank);
+    const tpl = pick(['audio2img','img2word','word2img']);
+    const others = shuffle(bank.filter(x => x !== item)).slice(0, level===1?2:3);
+    if (tpl === 'audio2img' || rep === 'concret'){
+      const consigne = `Écoute et touche : « ${item.en} » !`;
+      return { type:'qcm', consigne, speech:{text:item.en, lang:'en'}, visual:'',
+        choices: shuffle([item, ...others]).map(x => ({ html:x.moji, ok:x===item })), big:true,
+        hint:`« ${item.en} » veut dire ${item.fr} !`, explain:`${item.moji} = « ${item.en} » (${item.fr})`,
+        sig: addSig('voc', catFr, item.en, 'a') };
+    }
+    if (tpl === 'img2word'){
+      const consigne = `Comment dit-on ${item.moji} en anglais ?`;
+      return { type:'qcm', consigne, speech:{text:consigne, lang:'fr'},
+        visual:`<div class="vgroup" style="font-size:70px">${item.moji}</div>`,
+        choices: shuffle([item, ...others]).map(x => ({ html:esc(x.en), ok:x===item })),
+        hint:`Ça commence par « ${item.en[0]} »…`, explain:`${item.moji} = « ${item.en} » !`,
+        sig: addSig('voc', catFr, item.en, 'b') };
+    }
+    const consigne = `« ${item.en} » : c’est quelle image ?`;
+    return { type:'qcm', consigne, speech:{text:item.en, lang:'en'},
+      visual:`<div class="vgroup" style="font-size:34px;font-weight:800">${esc(item.en)}</div>`,
+      choices: shuffle([item, ...others]).map(x => ({ html:x.moji, ok:x===item })), big:true,
+      hint:`« ${item.en} » veut dire ${item.fr}…`, explain:`« ${item.en} » = ${item.moji} ${item.fr} !`,
+      sig: addSig('voc', catFr, item.en, 'c') };
+  };
+}
+GEN.a_animaux = genVocab(EN_ANIMALS, 'animaux');
+GEN.a_couleurs = genVocab(EN_COLORS.map(c => ({...c, fr:c.fr})), 'couleurs');
+GEN.a_food = genVocab(EN_FOOD, 'food');
+GEN.a_animaux2 = genVocab(EN_ANIMALS, 'animaux2');
+
+/* ---- Anglais : nombres ---- */
+GEN.a_nombres = function(level, rep, ctx, p){
+  const max = level===1?5:10;
+  const item = pick(EN_NUMBERS.filter(x => x.n <= max));
+  const o = pick(COUNT_OBJS);
+  const tpl = pick(['audio2qty','word2num']);
+  if (tpl === 'audio2qty'){
+    const alts = shuffle(EN_NUMBERS.filter(x => x.n<=max && x.n!==item.n)).slice(0,2);
+    const consigne = `Écoute : « ${item.en} » ! Touche la bonne carte.`;
+    return { type:'qcm', consigne, speech:{text:item.en, lang:'en'}, visual:'',
+      choices: shuffle([item, ...alts]).map(x => ({ html: mojiGroup(o.moji, x.n), ok:x===item })), big:true,
+      hint:`« ${item.en} » = ${item.n} !`, explain:`« ${item.en} » veut dire ${item.n} : ${o.moji.repeat(item.n)}`,
+      sig: addSig('ennum', item.en, 'a', o.moji) };
+  }
+  const consigne = `« ${item.en} », c’est quel chiffre ?`;
+  return { type:'qcm', consigne, speech:{text:item.en, lang:'en'},
+    visual:`<div class="vgroup" style="font-size:36px;font-weight:800">${item.en}</div>`,
+    choices: numChoices(item.n, [item.n+1, item.n-1, item.n+2]),
+    hint:`Compte : ${o.moji.repeat(item.n)}`, explain:`« ${item.en} » = ${item.n} !`,
+    sig: addSig('ennum', item.en, 'b') };
+};
+
+/* ---- Anglais : se présenter / dialogues ---- */
+function fillEn(s, p){ return s.replace(/\{kid\}/g, p.name).replace(/\{age\}/g, String(p.age)); }
+GEN.a_present = function(level, rep, ctx, p){
+  const item = pick(EN_PRESENT);
+  const consigne = `Comment dit-on : « ${fillEn(item.fr,p)} » en anglais ?`;
+  const correct = fillEn(item.en, p);
+  return { type:'qcm', consigne, speech:{text:consigne, lang:'fr'}, visual:'<div class="vgroup" style="font-size:56px">🗣️</div>',
+    choices: qcmFromWords(correct, shuffle(item.d.map(x => fillEn(x,p)))),
+    hint:`Écoute : « ${correct} »`, hintSpeech:{text:correct, lang:'en'},
+    explain:`« ${fillEn(item.fr,p)} » = « ${correct} »`,
+    sig: addSig('present', item.en) };
+};
+GEN.a_dialogue = function(level, rep, ctx, p){
+  const item = pick(EN_DIALOGUES);
+  const correct = fillEn(item.a, p);
+  const consigne = `Complète le dialogue !`;
+  return { type:'qcm', consigne, speech:{text:item.q, lang:'en'},
+    visual:`<div class="vgroup" style="font-size:24px;text-align:left;line-height:1.5">💬 « ${esc(item.q)} »<br>🧒 « ______ »</div>`,
+    choices: qcmFromWords(correct, shuffle(item.d.map(x => fillEn(x,p))).slice(0, level===1?2:3)),
+    hint:`La question est : « ${esc(item.q)} » 🔊`, hintSpeech:{text:item.q, lang:'en'},
+    explain:`On répond : « ${correct} »`,
+    sig: addSig('dial', item.q) };
+};
+
+/* ---- Suites logiques ---- */
+GEN.l_suites = function(level, rep, ctx, p){
+  const set = pick(PATTERN_SETS);
+  const kind = level===1 ? 'AB' : level===2 ? pick(['AB','AABB']) : pick(['AABB','ABC']);
+  let seq = [];
+  if (kind === 'ABC'){ const s3 = [...set, pick(['⚪','🟣','🌟'])]; for (let i=0;i<7;i++) seq.push(s3[i%3]); }
+  else if (kind === 'AABB'){ for (let i=0;i<8;i++) seq.push(set[Math.floor(i/2)%2]); }
+  else { for (let i=0;i<6;i++) seq.push(set[i%2]); }
+  const answer = seq[seq.length-1];
+  const shown = seq.slice(0,-1);
+  const consigne = 'Qu’est-ce qui vient après ? Continue la suite !';
+  const uniq = [...new Set(seq)];
+  const distract = shuffle(['🟤','🧡','🔶','⬛'].filter(x => !uniq.includes(x))).slice(0, Math.max(0, 3-uniq.length+1));
+  const opts = shuffle([...new Set([answer, ...uniq.filter(x=>x!==answer), ...distract])].slice(0,3));
+  return { type:'qcm', consigne, speech:{text:consigne,lang:'fr'},
+    visual:`<div class="vgroup" style="letter-spacing:6px">${shown.join('')} <span style="opacity:.4">❓</span></div>`,
+    choices: opts.map(o => ({ html:o, ok:o===answer })), big:true,
+    hint:'Regarde le début : ' + shown.slice(0,4).join(' ') + ' … ça se répète !',
+    explain:'La suite continue avec ' + answer + ' : ' + seq.join(''),
+    sig: addSig('suite', kind, set.join(''), shown.length) };
+};
+
+/* ---- Trouver l'intrus ---- */
+GEN.l_intrus = function(level, rep, ctx, p){
+  const s = pick(INTRUS_SETS);
+  const fam = shuffle(s.fam).slice(0, level===1?2:3);
+  const intru = pick(s.intrus);
+  const consigne = 'Touche l’intrus : celui qui ne va pas avec les autres !';
+  return { type:'qcm', consigne, speech:{text:consigne,lang:'fr'}, visual:'',
+    choices: shuffle([...fam.map(m => ({html:m, ok:false})), {html:intru, ok:true}]), big:true,
+    hint:'Trois images vont ensemble… une non !', explain:`${intru} n’est pas de la même famille que ${fam.join(' ')}`,
+    sig: addSig('intrus', intru, fam.join('')) };
+};
+
+/* ---- Additions / soustractions (fabrique) ---- */
+function genAddSub(op, maxSum){
+  return function(level, rep, ctx, p){
+    const hi = level===1 ? Math.max(5, Math.round(maxSum*0.5)) : level===2 ? Math.round(maxSum*0.8) : maxSum;
+    let a, b, res;
+    if (op === 'add'){ a = rndInt(1, hi-1); b = rndInt(1, hi-a); res = a+b; }
+    else { a = rndInt(2, hi); b = rndInt(1, a-1); res = a-b; }
+    const o = ctxObj(ctx, p);
+    const name = pick(KID_NAMES);
+    const sym = op==='add' ? '+' : '−';
+    const tpl = pick(['direct','histoire','trou','erreur']);
+    const base = { sig: addSig(op, maxSum, tpl, a, b, ctx) };
+    const vis = (rep === 'concret')
+      ? mojiGroup(o.moji,a) + `<div style="font-size:40px;font-weight:800">${sym}</div>` + mojiGroup(o.moji,b)
+      : (rep === 'image')
+      ? barGroup(a,'var(--accent)') + `<div style="font-size:40px;font-weight:800">${sym}</div>` + barGroup(b,'var(--accent2)')
+      : `<div class="vgroup" style="font-size:52px;font-weight:800">${a} ${sym} ${b} = ?</div>`;
+    const hintV = mojiGroup(o.moji,a) + `<span style="font-size:32px;font-weight:800">${sym}</span>` + mojiGroup(o.moji,b);
+    if (tpl === 'histoire'){
+      const story = fillStory(ctxStory(ctx,p,op==='add'?'add':'sub'), a, b, o, name);
+      return { ...base, type:'qcm', consigne: story, speech:{text:story, lang:'fr'},
+        visual: rep==='abstrait' ? `<div class="vgroup" style="font-size:44px;font-weight:800">${a} ${sym} ${b}</div>` : vis,
+        choices: numChoices(res, [res+1, res-1, op==='add'? a : a+b, res+2]),
+        hint: hintV, explain:`${a} ${sym} ${b} = ${res}`, };
+    }
+    if (tpl === 'trou'){
+      const consigne = `Complète : ${a} ${sym} ❓ = ${res}`;
+      return { ...base, type:'qcm', consigne, speech:{text:`${a} ${op==='add'?'plus':'moins'} combien égale ${res} ?`, lang:'fr'},
+        visual: rep==='concret' ? mojiGroup(o.moji,a) + `<div style="font-size:40px;font-weight:800">${sym} ❓ =</div>` + mojiGroup(o.moji,res) : vis.replace('= ?','= '+res).replace(String(b),'❓'),
+        choices: numChoices(b, [b+1, b-1, res, b+2]),
+        hint:`On part de ${a}, on doit arriver à ${res}…`, explain:`${a} ${sym} ${b} = ${res}, il fallait ${b} !`, };
+    }
+    if (tpl === 'erreur'){
+      const wrong = res + pick([1,-1,2]);
+      const isWrong = pick([true,false]);
+      const shown = isWrong ? wrong : res;
+      const consigne = `Vrai ou faux ? ${a} ${sym} ${b} = ${shown}`;
+      return { ...base, sig: addSig(op,maxSum,'err',a,b,shown), type:'qcm', consigne,
+        speech:{text:`Vrai ou faux ? ${a} ${op==='add'?'plus':'moins'} ${b} égale ${shown}`, lang:'fr'},
+        visual: rep==='concret' ? hintV : vis.replace('= ?', '= ' + shown),
+        choices: shuffle([{html:'✅ Vrai', ok:!isWrong},{html:'❌ Faux', ok:isWrong}]),
+        hint:`Calcule d’abord : ${a} ${sym} ${b} = ?`, explain:`${a} ${sym} ${b} = ${res}, donc c’était ${isWrong?'faux':'vrai'} !`, };
+    }
+    const consigne = op==='add' ? `Combien font ${a} + ${b} ?` : `Combien font ${a} − ${b} ?`;
+    return { ...base, type:'qcm', consigne, speech:{text:consigne.replace('−','moins'), lang:'fr'}, visual: vis,
+      choices: numChoices(res, [res+1, res-1, op==='add'? Math.abs(a-b) : a+b, res+2]),
+      hint: hintV, explain:`${a} ${sym} ${b} = ${res}`, };
+  };
+}
+GEN.m_add10 = genAddSub('add', 10);
+GEN.m_add20 = genAddSub('add', 20);
+GEN.m_sous = genAddSub('sub', 18);
+
+/* ---- Tables ×2 ×5 ×10 ---- */
+GEN.m_tables = function(level, rep, ctx, p){
+  const table = level===1 ? 2 : level===2 ? pick([2,5]) : pick([2,5,10]);
+  const k = rndInt(1, 10);
+  const res = table * k;
+  const o = ctxObj(ctx, p);
+  const tpl = pick(['direct','paquets','trou']);
+  const groups = () => { let h=''; for(let i=0;i<k;i++) h += mojiGroup(o.moji, table); return h; };
+  if (tpl === 'paquets'){
+    const consigne = `${k} paquets de ${table} ${o.nom} : combien en tout ?`;
+    return { type:'qcm', consigne, speech:{text:consigne, lang:'fr'},
+      visual: rep==='abstrait' ? `<div class="vgroup" style="font-size:44px;font-weight:800">${k} × ${table} = ?</div>` : rep==='image' ? Array.from({length:k},()=>barGroup(table)).join('') : groups(),
+      choices: numChoices(res, [res+table, res-table, res+1]),
+      hint:`Compte de ${table} en ${table} : ${table}, ${table*2}…`, explain:`${k} × ${table} = ${res}`,
+      sig: addSig('table', table, k, 'p') };
+  }
+  if (tpl === 'trou'){
+    const consigne = `Complète : ${table} × ❓ = ${res}`;
+    return { type:'qcm', consigne, speech:{text:`${table} multiplié par combien égale ${res} ?`, lang:'fr'},
+      visual: rep==='concret' ? groups() : `<div class="vgroup" style="font-size:44px;font-weight:800">${table} × ❓ = ${res}</div>`,
+      choices: numChoices(k, [k+1, k-1, k+2]),
+      hint:`Compte les paquets de ${table} !`, explain:`${table} × ${k} = ${res}`,
+      sig: addSig('table', table, k, 't') };
+  }
+  const consigne = `Combien font ${k} × ${table} ?`;
+  return { type:'qcm', consigne, speech:{text:`Combien font ${k} fois ${table} ?`, lang:'fr'},
+    visual: rep==='concret' ? groups() : rep==='image' ? Array.from({length:k},()=>barGroup(table)).join('') : `<div class="vgroup" style="font-size:52px;font-weight:800">${k} × ${table} = ?</div>`,
+    choices: numChoices(res, [res+table, res-table, res+2, res-1]),
+    hint:`${k} paquets de ${table} : compte de ${table} en ${table} !`, explain:`${k} × ${table} = ${res}`,
+    sig: addSig('table', table, k, 'd') };
+};
+
+/* ---- Petits problèmes ---- */
+GEN.m_prob = function(level, rep, ctx, p){
+  const op = pick(['add','sub','deux']);
+  const hi = level===1?10:level===2?15:20;
+  const o = ctxObj(ctx,p), name = pick(KID_NAMES);
+  let txt, res, distract;
+  if (op === 'deux' && level > 1){
+    const a = rndInt(2,8), b = rndInt(1,6), c = rndInt(1, Math.min(a+b-1, 6));
+    txt = `${name} a ${a} ${o.nom}, en gagne ${b}, puis en donne ${c}. Combien lui en reste-t-il ?`;
+    res = a+b-c; distract = [a+b, res+1, res-1];
+  } else if (op === 'sub'){
+    const a = rndInt(5,hi), b = rndInt(1,a-1);
+    txt = fillStory(ctxStory(ctx,p,'sub'), a, b, o, name); res = a-b; distract = [a+b, res+1, res-1];
+  } else {
+    const a = rndInt(2,hi-2), b = rndInt(1,hi-a);
+    txt = fillStory(ctxStory(ctx,p,'add'), a, b, o, name); res = a+b; distract = [Math.abs(a-b), res+1, res-1];
+  }
+  return { type:'qcm', consigne: txt, speech:{text:txt, lang:'fr'},
+    visual: rep==='image' ? barGroup(res>hi?hi:Math.max(res,1)) && '' : `<div class="vgroup" style="font-size:56px">${o.moji}</div>`,
+    choices: numChoices(res, distract),
+    hint:'Fais un dessin dans ta tête : combien au début, combien après ?',
+    explain:`La réponse était ${res} ${o.nom} !`,
+    sig: addSig('prob', op, txt.length, res) };
+};
+
+/* ---- La monnaie en euros ---- */
+function euroVisual(amount){ // représentation en pièces/billets simples
+  const units = [ [5,'💶5€'], [2,'🪙2€'], [1,'🪙1€'] ];
+  let left = amount, out = [];
+  for (const [v,l] of units){ while (left >= v){ out.push('<span class="vgroup" style="font-size:26px;font-weight:800;padding:8px 10px">'+l+'</span>'); left -= v; } }
+  return out.join('');
+}
+GEN.m_monnaie = function(level, rep, ctx, p){
+  const o = ctxObj(ctx==='univers'?'stand':ctx, p);
+  if (level === 1){ // lire une somme
+    const amount = rndInt(2, 9);
+    const consigne = 'Combien d’euros y a-t-il en tout ?';
+    return { type:'qcm', consigne, speech:{text:consigne,lang:'fr'}, visual: euroVisual(amount),
+      choices: numChoices(amount, [amount+1, amount-1, amount+2]).map(c => ({...c, html:c.html+' €'})),
+      hint:'Additionne les pièces une par une !', explain:`En tout : ${amount} € !`,
+      sig: addSig('eur','lire',amount) };
+  }
+  if (level === 2 || rep === 'concret'){ // payer le juste prix
+    const price = rndInt(3, 10);
+    const consigne = `Les ${o.nom} coûtent ${price} €. Touche la carte qui paie JUSTE le bon prix !`;
+    const alts = shuffle([price, price+1, price-1]).slice(0,3);
+    if (!alts.includes(price)) alts[0] = price;
+    return { type:'qcm', consigne, speech:{text:consigne,lang:'fr'},
+      visual:`<div class="vgroup" style="font-size:40px">${o.moji} <b>${price} €</b></div>`,
+      choices: shuffle(alts).map(v => ({ html: euroVisual(v)||'0 €', ok:v===price })), big:true,
+      hint:'Compte les euros de chaque carte !', explain:`Il fallait exactement ${price} € !`,
+      sig: addSig('eur','payer',price) };
+  }
+  // niveau 3 : rendre la monnaie
+  const price = rndInt(2, 9);
+  const given = pick([5,10].filter(g => g > price)) || 10;
+  const change = given - price;
+  const consigne = `Ça coûte ${price} €, le client donne ${given} €. Combien dois-tu lui rendre ?`;
+  return { type:'qcm', consigne, speech:{text:consigne,lang:'fr'},
+    visual:`<div class="vgroup" style="font-size:30px">🏷️ ${price} € &nbsp; 💶 ${given} €</div>`,
+    choices: numChoices(change, [change+1, change-1, given+price]).map(c => ({...c, html:c.html+' €'})),
+    hint:`Compte de ${price} jusqu’à ${given} !`, explain:`${given} − ${price} = ${change} € à rendre.`,
+    sig: addSig('eur','rendre',price,given) };
+};
+
+/* ---- Lecture / compréhension ---- */
+GEN.f_lecture = function(level, rep, ctx, p){
+  const t = pick(FR_LECTURE).make(p);
+  const consigne = t.q;
+  return { type:'qcm', consigne,
+    speech: level===1 ? {text: t.txt + ' … ' + t.q, lang:'fr'} : null, // niveau 1 : on peut écouter ; ensuite on lit seul
+    visual:`<div class="vgroup" style="font-size:26px;max-width:560px;line-height:1.5">📖 ${esc(t.txt)}</div>`,
+    choices: qcmFromWords(t.ok, t.opts.filter(x=>x!==t.ok)),
+    hint:'Relis la phrase, la réponse est dedans ! 🔎', explain:`La phrase disait : « ${esc(t.txt)} »`,
+    sig: addSig('lect', t.txt.slice(0,30)) };
+};
+
+/* ---- Orthographe ---- */
+GEN.f_ortho = function(level, rep, ctx, p){
+  const [ok, errs] = pick(FR_ORTHO);
+  const consigne = 'Touche le mot bien écrit !';
+  return { type:'qcm', consigne, speech:{text:`Comment s’écrit le mot : ${ok} ?`, lang:'fr'},
+    visual:'<div class="vgroup" style="font-size:52px">✏️</div>',
+    choices: qcmFromWords(ok, shuffle(errs).slice(0, level===1?1:level===2?2:3)),
+    hint:`Écoute bien : « ${ok} » 🔊`, hintSpeech:{text:ok, lang:'fr'},
+    explain:`Le mot s’écrit : « ${ok} »`,
+    sig: addSig('ortho', ok) };
+};
+
+/* ---- Phrase en ordre ---- */
+GEN.f_phrase = function(level, rep, ctx, p){
+  const s = pick(FR_PHRASES);
+  let words = s.split(' ');
+  if (level === 1 && words.length > 4) words = words.slice(0, 4); // phrases courtes au niveau 1
+  const consigne = 'Remets la phrase dans l’ordre !';
+  return { type:'order', consigne, speech:{text:consigne + ' ' + words.join(' '), lang:'fr'},
+    visual:'', tokens: shuffle(words.map((w,i)=>({t:w, i}))), answerOrder: words,
+    hint:`La phrase commence par « ${esc(words[0])} »`, explain:`La phrase était : « ${esc(words.join(' '))} »`,
+    sig: addSig('phrase', s, words.length) };
+};
+
+/* ---- Grille et flèches ---- */
+const DIRS = { '➡️':[1,0], '⬅️':[-1,0], '⬆️':[0,-1], '⬇️':[0,1] };
+GEN.l_fleches = function(level, rep, ctx, p){
+  const size = 4;
+  const hero = p.theme==='licorne' ? '🦄' : '🦖';
+  const goal = p.theme==='licorne' ? '🏰' : '🌋';
+  // fabrique un chemin en L de longueur selon niveau
+  const steps = level===1 ? 2 : level===2 ? 3 : 4;
+  let sx = rndInt(0,1), sy = rndInt(2,3);
+  let dirs = [];
+  let x=sx, y=sy;
+  const horiz = pick(['➡️','➡️','⬅️']); const vert = pick(['⬆️','⬆️','⬇️']);
+  for (let i=0;i<steps;i++){
+    const d = (i < Math.ceil(steps/2)) ? horiz : vert;
+    const [dx,dy] = DIRS[d];
+    if (x+dx<0||x+dx>=size||y+dy<0||y+dy>=size){ // rebond : direction opposée
+      const alt = d==='➡️'?'⬅️':d==='⬅️'?'➡️':d==='⬆️'?'⬇️':'⬆️';
+      const [ax,ay] = DIRS[alt]; x+=ax; y+=ay; dirs.push(alt);
+    } else { x+=dx; y+=dy; dirs.push(d); }
+  }
+  const gx=x, gy=y;
+  const consigne = `Guide ${hero} jusqu’à ${goal} avec les flèches, puis touche GO !`;
+  return { type:'grid', consigne, speech:{text:consigne,lang:'fr'},
+    grid:{ size, sx, sy, gx, gy, hero, goal, maxSeq: steps+2 },
+    hint:`Il faut ${steps} flèches. Commence par ${dirs[0]} !`,
+    explain:`Le chemin était : ${dirs.join(' ')}`,
+    sig: addSig('grille', sx, sy, gx, gy) };
+};
+
+/* ---- Boucles ---- */
+GEN.l_boucles = function(level, rep, ctx, p){
+  const d = pick(['➡️','⬆️','⬇️','⬅️']);
+  const n = level===1 ? 2 : rndInt(2, level===2?3:4);
+  const tpl = pick(['develop','count']);
+  if (tpl === 'develop'){
+    const consigne = `« Répète ${n} fois : ${d} » — qu’est-ce que ça fait ?`;
+    const correct = d.repeat(n);
+    const opts = shuffle([correct, d.repeat(n+1), d.repeat(Math.max(1,n-1))]);
+    return { type:'qcm', consigne, speech:{text:`Répète ${n} fois la flèche. Qu’est-ce que ça fait ?`,lang:'fr'},
+      visual:`<div class="vgroup" style="font-size:30px;font-weight:800">🔁 ${n} × ${d}</div>`,
+      choices: opts.map(o => ({ html:o, ok:o===correct })), big:true,
+      hint:`Répéter ${n} fois = écrire la flèche ${n} fois !`, explain:`🔁 ${n} × ${d} = ${correct}`,
+      sig: addSig('boucle', d, n, 'dev') };
+  }
+  const seq = d.repeat(n);
+  const consigne = `Combien de fois la flèche est-elle répétée ?`;
+  return { type:'qcm', consigne, speech:{text:consigne,lang:'fr'},
+    visual:`<div class="vgroup" style="font-size:34px">${seq}</div>`,
+    choices: numChoices(n, [n+1, n-1]),
+    hint:'Compte les flèches une par une !', explain:`Il y avait ${n} flèches : 🔁 ${n} × ${d}`,
+    sig: addSig('boucle', d, n, 'cnt') };
+};
+
+/* ---- Algorithmes du quotidien ---- */
+GEN.l_algo = function(level, rep, ctx, p){
+  const a = pick(ALGO_DAILY);
+  const tpl = (level>=2 && pick([true,false])) ? 'erreur' : 'ordre';
+  if (tpl === 'erreur'){
+    const good = a.steps.slice(0, 3);
+    const idx = rnd(good.length);
+    const wrongStep = pick(ALGO_DAILY.filter(x=>x!==a)).steps[rnd(3)];
+    const shown = good.slice(); shown[idx] = wrongStep;
+    const consigne = `Pour ${a.titre} : quelle étape ne va PAS dans cette liste ?`;
+    return { type:'qcm', consigne, speech:{text:consigne,lang:'fr'},
+      visual:`<div class="vgroup" style="font-size:22px;text-align:left;line-height:1.6">${shown.map((s,i)=>(i+1)+'. '+esc(s)).join('<br>')}</div>`,
+      choices: shuffle(shown).map(s => ({ html:esc(s), ok:s===wrongStep })),
+      hint:`On veut ${a.titre}… une étape parle d’autre chose !`,
+      explain:`« ${esc(wrongStep)} » ne sert pas à ${a.titre} !`,
+      sig: addSig('algoerr', a.titre, wrongStep) };
+  }
+  const steps = a.steps.slice(0, level===1?3:4);
+  const consigne = `Remets dans l’ordre : ${a.titre} !`;
+  return { type:'order', consigne, speech:{text:consigne,lang:'fr'}, visual:'',
+    tokens: shuffle(steps.map((t,i)=>({t, i}))), answerOrder: steps,
+    hint:`On commence par : « ${esc(steps[0])} »`, explain:`L’ordre était : ${steps.map((s,i)=>(i+1)+'. '+esc(s)).join(' ')}`,
+    sig: addSig('algo', a.titre, steps.length) };
+};
+
+/* ---- Argent : prix et bénéfice ---- */
+GEN.g_benefice = function(level, rep, ctx, p){
+  const o = pick(CTX_STORY.stand.obj);
+  const cost = rndInt(1, level===1?3:5);
+  const gain = cost + rndInt(1, level===1?3:level===2?5:8);
+  const tpl = pick(['benef','vente']);
+  if (tpl === 'vente'){
+    const consigne = `Tu achètes les ingrédients ${cost} € et tu veux gagner ${gain-cost} €. À quel prix vends-tu tes ${o.nom} ?`;
+    return { type:'qcm', consigne, speech:{text:consigne,lang:'fr'},
+      visual:`<div class="vgroup" style="font-size:26px">🛒 ${cost} € → ${o.moji} → 💰 ?</div>`,
+      choices: numChoices(gain, [gain+1, gain-1, cost]).map(c=>({...c, html:c.html+' €'})),
+      hint:`Prix de vente = ce que ça coûte + ce que tu veux gagner !`,
+      explain:`${cost} + ${gain-cost} = ${gain} € : c’est ton prix de vente.`,
+      sig: addSig('benef', 'v', cost, gain) };
+  }
+  const consigne = `Les citrons coûtent ${cost} €. Tu vends tes ${o.nom} ${gain} €. Combien as-tu gagné ?`;
+  return { type:'qcm', consigne, speech:{text:consigne,lang:'fr'},
+    visual: rep==='concret' ? `<div class="vgroup" style="font-size:26px">🛒 ${euroVisual(cost)}</div><div style="font-size:34px">→</div><div class="vgroup" style="font-size:26px">💰 ${euroVisual(gain)}</div>` : `<div class="vgroup" style="font-size:34px;font-weight:800">${gain} € − ${cost} € = ?</div>`,
+    choices: numChoices(gain-cost, [gain+cost, gain-cost+1, gain-cost-1]).map(c=>({...c, html:c.html+' €'})),
+    hint:`Le bénéfice = prix de vente − prix d’achat.`,
+    explain:`${gain} − ${cost} = ${gain-cost} € de bénéfice ! 💪`,
+    sig: addSig('benef', 'b', cost, gain) };
+};
+
+/* ---- Argent : combien de verres ? ---- */
+GEN.g_verres = function(level, rep, ctx, p){
+  const per = level===1 ? pick([1,2]) : pick([2,3,5]);
+  const k = rndInt(2, level===1?4:level===2?6:9);
+  const target = per * k;
+  const b = pick(CTX_STORY.stand.obj);
+  const consigne = `Chaque verre de ${b.nom} rapporte ${per} €. Combien de verres pour gagner ${target} € ?`;
+  return { type:'qcm', consigne, speech:{text:consigne,lang:'fr'},
+    visual: rep==='concret' ? `<div class="vgroup" style="font-size:30px">${b.moji} = ${per} € &nbsp;&nbsp; 🎯 ${target} €</div>` : `<div class="vgroup" style="font-size:34px;font-weight:800">? × ${per} = ${target}</div>`,
+    choices: numChoices(k, [k+1, k-1, target]),
+    hint:`Compte de ${per} en ${per} jusqu’à ${target} !`,
+    explain:`${k} verres × ${per} € = ${target} € !`,
+    sig: addSig('verres', per, k) };
+};
+
+/* ---- Argent : dépenser / économiser / donner ---- */
+GEN.g_repartir = function(level, rep, ctx, p){
+  const tpl = pick(['parts','moitie','choix']);
+  if (tpl === 'choix'){
+    const scenarios = [
+      { txt:'Tu veux un jouet à 10 € mais tu n’as que 6 €. Que fais-tu de malin ?', ok:'J’économise encore un peu 🏦', d:['Je dépense tout maintenant 🛍️','Je jette mes pièces 🗑️'] },
+      { txt:'Tu as gagné des pièces et ton ami n’a rien eu. Quelle idée généreuse ?', ok:'Je peux en donner une partie 🎁', d:['Je cache tout 🙈','Je dépense tout seul 🍭'] },
+      { txt:'Trois tirelires : dépenser, économiser, donner. Où mettre l’argent pour un projet PLUS TARD ?', ok:'Économiser 🏦', d:['Dépenser 🛍️','Donner 🎁'] },
+    ];
+    const s = pick(scenarios);
+    return { type:'qcm', consigne:s.txt, speech:{text:s.txt,lang:'fr'},
+      visual:'<div class="vgroup" style="font-size:44px">🛍️ 🏦 🎁</div>',
+      choices: qcmFromWords(s.ok, s.d),
+      hint:'Pense aux trois tirelires : dépenser, économiser, donner…',
+      explain:s.ok, sig: addSig('repart','choix',s.txt.length) };
+  }
+  if (tpl === 'moitie'){
+    const half = rndInt(2, level===1?4:6);
+    const total = half*2;
+    const consigne = `Tu as gagné ${total} €. Tu veux en économiser la moitié. Combien mets-tu dans la tirelire ?`;
+    return { type:'qcm', consigne, speech:{text:consigne,lang:'fr'},
+      visual: rep==='concret' ? euroVisual(total) : `<div class="vgroup" style="font-size:34px;font-weight:800">${total} € ÷ 2 = ?</div>`,
+      choices: numChoices(half, [total, half+1, half-1]).map(c=>({...c, html:c.html+' €'})),
+      hint:'La moitié = deux parts égales, tu en gardes une !',
+      explain:`La moitié de ${total} € c’est ${half} € ! 🏦`, sig: addSig('repart','moitie',total) };
+  }
+  const part = rndInt(1, level===1?3:4);
+  const total = part*3;
+  const consigne = `Tu partages ${total} € en 3 parts égales : dépenser 🛍️, économiser 🏦, donner 🎁. Combien dans chaque part ?`;
+  return { type:'qcm', consigne, speech:{text:consigne,lang:'fr'},
+    visual: rep==='concret' ? euroVisual(total) : `<div class="vgroup" style="font-size:34px;font-weight:800">${total} € ÷ 3 = ?</div>`,
+    choices: numChoices(part, [total, part+1, part-1]).map(c=>({...c, html:c.html+' €'})),
+    hint:`3 parts pareilles : ${part} + ${part} + ${part} = ${total} !`,
+    explain:`${total} € ÷ 3 = ${part} € dans chaque tirelire !`, sig: addSig('repart','parts',total) };
+};
+EA.GEN = GEN;
+/* ═════════════════════════════════════════════════════════════
+   MODULE TRACÉ — glyphes vectoriels, validation, générateurs
+   — Chaque glyphe = liste de TRAITS dans l'ordre d'écriture scolaire,
+     chaque trait = polyligne de points dans une boîte 100×100
+     (repères : haut 10, ligne médiane 45, ligne de base 90, jambage ≤ 98).
+   — Le sens du trait est le sens des points (départ = 1er point).
+   — Pour enrichir : ajouter une entrée à TRACE_GLYPHS.
+   ═════════════════════════════════════════════════════════════ */
+
+/* Échantillonne un arc (a0→a1 en degrés ; a1 < a0 = sens anti-horaire à l'écran) */
+function arcPts(cx, cy, r, a0, a1, steps){
+  steps = steps || 18;
+  const out = [];
+  for (let i=0;i<=steps;i++){
+    const a = (a0 + (a1-a0)*i/steps) * Math.PI/180;
+    out.push([cx + r*Math.cos(a), cy + r*Math.sin(a)]);
+  }
+  return out;
+}
+const circleCCW = (cx,cy,r,start) => arcPts(cx,cy,r, start===undefined?-90:start, (start===undefined?-90:start)-360, 26);
+
+const TRACE_GLYPHS = {
+  /* ---- MAJUSCULES ---- */
+  A: [ [[15,90],[50,10]], [[50,10],[85,90]], [[28,62],[72,62]] ],
+  B: [ [[22,10],[22,90]], arcPts(22,30,20,-90,90), arcPts(22,69,22,-90,90) ],
+  C: [ arcPts(55,50,38,-55,-305) ],
+  D: [ [[25,10],[25,90]], arcPts(25,50,40,-90,90) ],
+  E: [ [[25,10],[25,90]], [[25,10],[78,10]], [[25,50],[68,50]], [[25,90],[78,90]] ],
+  F: [ [[25,10],[25,90]], [[25,10],[78,10]], [[25,50],[68,50]] ],
+  G: [ arcPts(52,50,38,-50,-300), [[88,58],[58,58]] ],
+  H: [ [[22,10],[22,90]], [[78,10],[78,90]], [[22,50],[78,50]] ],
+  I: [ [[50,10],[50,90]] ],
+  J: [ [[58,10],[58,72],[52,85],[38,88],[28,78]] ],
+  K: [ [[22,10],[22,90]], [[75,10],[24,54]], [[38,44],[76,90]] ],
+  L: [ [[26,10],[26,90],[78,90]] ],
+  M: [ [[15,90],[15,10],[50,62],[85,10],[85,90]] ],
+  N: [ [[20,90],[20,10],[80,90],[80,10]] ],
+  O: [ circleCCW(50,50,38) ],
+  P: [ [[25,10],[25,90]], arcPts(25,31,21,-90,90) ],
+  Q: [ circleCCW(50,48,36), [[62,68],[85,92]] ],
+  R: [ [[25,10],[25,90]], arcPts(25,31,21,-90,90), [[30,52],[76,90]] ],
+  S: [ [[76,20],[58,10],[38,12],[28,26],[38,42],[58,50],[70,60],[72,76],[58,88],[36,90],[22,78]] ],
+  T: [ [[15,10],[85,10]], [[50,10],[50,90]] ],
+  U: [ [[20,10],[20,62],[28,84],[50,90],[72,84],[80,62],[80,10]] ],
+  V: [ [[15,10],[50,90],[85,10]] ],
+  W: [ [[10,10],[30,90],[50,32],[70,90],[90,10]] ],
+  X: [ [[18,10],[82,90]], [[82,10],[18,90]] ],
+  Y: [ [[15,10],[50,52]], [[85,10],[50,52],[50,90]] ],
+  Z: [ [[18,10],[82,10],[18,90],[82,90]] ],
+  /* ---- MINUSCULES (script, hauteur d'x 45→90) ---- */
+  a: [ circleCCW(46,68,21,-40), [[67,48],[67,90]] ],
+  b: [ [[30,10],[30,90]], arcPts(48,68,20,150,-150,20) ],
+  c: [ arcPts(52,68,22,-50,-310) ],
+  d: [ [[70,10],[70,90]], arcPts(50,68,21,30,-330,20) ],
+  e: [ [[28,68],[70,68],[68,55],[52,46],[34,52],[27,68],[33,84],[50,91],[68,84]] ],
+  f: [ [[66,16],[54,10],[44,18],[43,90]], [[28,46],[62,46]] ],
+  g: [ circleCCW(48,64,19,-40), [[67,46],[67,86],[58,97],[40,95],[32,88]] ],
+  h: [ [[30,10],[30,90]], [[30,58],[42,46],[58,48],[61,60],[61,90]] ],
+  i: [ [[50,46],[50,90]], [[50,28],[50,33]] ],
+  j: [ [[56,46],[56,84],[48,96],[34,94],[27,86]], [[56,28],[56,33]] ],
+  k: [ [[30,10],[30,90]], [[60,46],[32,68]], [[42,60],[62,90]] ],
+  l: [ [[50,10],[50,90]] ],
+  m: [ [[24,46],[24,90]], [[24,56],[34,45],[44,50],[46,60],[46,90]], [[46,58],[56,45],[66,50],[68,60],[68,90]] ],
+  n: [ [[30,46],[30,90]], [[30,57],[42,45],[57,48],[61,60],[61,90]] ],
+  o: [ circleCCW(50,68,21) ],
+  p: [ [[30,46],[30,98]], arcPts(48,67,20,150,-150,20) ],
+  q: [ circleCCW(48,66,20,-40), [[67,46],[67,98]] ],
+  r: [ [[35,46],[35,90]], [[35,60],[45,47],[58,46],[64,52]] ],
+  s: [ [[64,52],[50,45],[36,48],[33,58],[45,66],[58,70],[64,80],[54,89],[38,90],[28,83]] ],
+  t: [ [[48,15],[48,82],[56,90],[64,86]], [[32,45],[66,45]] ],
+  u: [ [[30,46],[30,76],[38,89],[54,88],[63,78],[65,64],[65,46]], [[65,60],[65,90]] ],
+  v: [ [[28,46],[50,90],[72,46]] ],
+  w: [ [[22,46],[35,90],[50,58],[65,90],[78,46]] ],
+  x: [ [[30,46],[70,90]], [[70,46],[30,90]] ],
+  y: [ [[30,46],[50,84]], [[72,46],[50,90],[40,98],[30,94]] ],
+  z: [ [[30,46],[70,46],[30,90],[70,90]] ],
+  /* ---- CHIFFRES ---- */
+  '1': [ [[35,26],[55,10],[55,90]] ],
+  '2': [ [[27,26],[36,12],[56,10],[70,20],[70,34],[27,90],[76,90]] ],
+  '3': [ [[26,16],[48,10],[64,20],[62,38],[46,47],[62,55],[70,70],[60,86],[38,91],[24,81]] ],
+  '4': [ [[58,10],[22,62],[82,62]], [[64,34],[64,90]] ],
+  '5': [ [[70,10],[32,10],[29,45],[50,40],[66,48],[70,66],[60,84],[38,90],[25,80]] ],
+  '6': [ [[64,12],[42,24],[30,48],[28,70],[38,88],[58,89],[68,76],[66,60],[52,52],[34,58]] ],
+  '7': [ [[22,10],[80,10],[46,90]] ],
+  '8': [ [[50,48],[32,38],[34,16],[50,10],[66,16],[68,38],[50,48],[29,62],[32,85],[50,91],[68,85],[71,62],[50,48]] ],
+  '9': [ circleCCW(48,30,19,-20), [[67,28],[64,64],[56,90]] ],
+};
+/* Le 0 : ellipse anti-horaire (rx 26, ry 40), départ en haut */
+TRACE_GLYPHS['0'] = [ (function(){ const out=[]; for(let i=0;i<=26;i++){ const a=(-90-360*i/26)*Math.PI/180; out.push([50+26*Math.cos(a),50+40*Math.sin(a)]); } return out; })() ];
+
+const TRACE_SETS = {
+  t_maj:      { glyphs: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''), label:'la lettre', speakItem: g => 'la grande lettre ' + g },
+  t_min:      { glyphs: 'abcdefghijklmnopqrstuvwxyz'.split(''), label:'la lettre', speakItem: g => 'la petite lettre ' + g },
+  t_chiffres: { glyphs: '0123456789'.split(''), label:'le chiffre', speakItem: g => 'le chiffre ' + g },
+  t_chiffres2:{ glyphs: '0123456789'.split(''), label:'le chiffre', speakItem: g => 'le chiffre ' + g },
+};
+
+/* ---------- Géométrie de validation ---------- */
+function dist(a, b){ const dx=a[0]-b[0], dy=a[1]-b[1]; return Math.sqrt(dx*dx+dy*dy); }
+function distToSeg(p, a, b){
+  const vx=b[0]-a[0], vy=b[1]-a[1];
+  const L2 = vx*vx+vy*vy;
+  if (!L2) return dist(p,a);
+  let t = ((p[0]-a[0])*vx + (p[1]-a[1])*vy) / L2;
+  t = Math.max(0, Math.min(1, t));
+  return dist(p, [a[0]+t*vx, a[1]+t*vy]);
+}
+function distToPath(p, path){
+  let d = Infinity;
+  for (let i=0;i<path.length-1;i++) d = Math.min(d, distToSeg(p, path[i], path[i+1]));
+  return d;
+}
+function pathLength(path){ let L=0; for (let i=0;i<path.length-1;i++) L += dist(path[i], path[i+1]); return L; }
+function resamplePath(path, step){
+  if (path.length < 2) return path.slice();
+  const out = [path[0].slice()];
+  let carry = 0;
+  for (let i=0;i<path.length-1;i++){
+    const a = path[i], b = path[i+1], L = dist(a,b);
+    if (!L) continue;
+    let t = (step - carry) / L;
+    while (t <= 1){
+      out.push([a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t]);
+      t += step / L;
+    }
+    carry = (carry + L) % step;
+  }
+  out.push(path[path.length-1].slice());
+  return out;
+}
+
+/* Valide un trait utilisateur contre un trait modèle.
+   tol : tolérance en unités de la boîte 100×100 (large 3-5 ans, fine 6-8).
+   Règles : bon départ (sens du trait), bonne arrivée, couverture complète
+   du modèle, pas d'excursion loin du modèle, pas de gribouillage (longueur). */
+function validateStroke(user, tmpl, tol){
+  if (!user || user.length < 2) return { ok:false, why:'court' };
+  const tSamp = resamplePath(tmpl, 4);
+  const uSamp = resamplePath(user, 3);
+  if (dist(uSamp[0], tmpl[0]) > tol*1.5) return { ok:false, why:'depart' };
+  if (dist(uSamp[uSamp.length-1], tmpl[tmpl.length-1]) > tol*1.5) return { ok:false, why:'arrivee' };
+  for (const tp of tSamp){                       // couverture : chaque point du modèle est approché
+    let near = false;
+    for (const up of uSamp){ if (dist(tp, up) <= tol){ near = true; break; } }
+    if (!near) return { ok:false, why:'trou' };
+  }
+  for (const up of uSamp){                       // pas d'excursion hors du chemin
+    if (distToPath(up, tmpl) > tol*1.6) return { ok:false, why:'sorti' };
+  }
+  const lu = pathLength(user), lt = Math.max(8, pathLength(tmpl));
+  if (lu > lt * 2.6) return { ok:false, why:'gribouillage' };
+  return { ok:true };
+}
+EA.Trace = { TRACE_GLYPHS, TRACE_SETS, validateStroke, resamplePath, pathLength };
+
+/* ---------- Générateurs des compétences de tracé ----------
+   Priorité douce aux lettres du prénom de l'enfant (motivation),
+   puis rotation dans tout l'alphabet (anti-répétition via sig). */
+function genTrace(skillId){
+  return function(level, rep, ctx, p){
+    const set = TRACE_SETS[skillId];
+    let pool = set.glyphs;
+    if (skillId === 't_maj' || skillId === 't_min'){
+      const nameLetters = [...new Set(p.name.split(''))]
+        .map(c => skillId==='t_maj' ? c.toUpperCase() : c.toLowerCase())
+        .filter(c => TRACE_GLYPHS[c]);
+      if (nameLetters.length && rnd(2) === 0) pool = nameLetters; // 1 fois sur 2 : lettres du prénom
+    }
+    const glyph = pick(pool);
+    const strokes = TRACE_GLYPHS[glyph];
+    const band = Engine.band(p);
+    const consigne = `Trace ${set.label} « ${glyph} » avec ton doigt !`;
+    return {
+      type:'trace', consigne,
+      speech:{ text:`Trace ${set.speakItem(glyph)} ! Pars du point vert !`, lang:'fr' },
+      visual:'',
+      glyph, strokes,
+      // tolérance adaptée à l'âge + au cran de difficulté (niveau 3 = plus exigeant)
+      tol: (band==='pre' ? 15 : 9) - (level-1)*1.5,
+      canvasSize: band==='pre' ? 340 : 260,
+      faded: rep === 'estompe',                  // représentation 2 : modèle estompé (mémoire du geste)
+      guides: band === 'lec',                    // lignes Seyès à l'écran pour les 6-8 ans
+      hint:'Regarde le point vert : c’est le départ ! Suis les flèches.',
+      explain:`Regarde le modèle : le « ${glyph} » se trace comme ça !`,
+      sig: addSig('trace', skillId, glyph, rep),
+    };
+  };
+}
+GEN.t_maj = genTrace('t_maj');
+GEN.t_min = genTrace('t_min');
+GEN.t_chiffres = genTrace('t_chiffres');
+GEN.t_chiffres2 = genTrace('t_chiffres2');
+/* ═════════════════════════════════════════════════════════════
+   MOTEUR PÉDAGOGIQUE
+   — Leitner (répétition espacée), critère de maîtrise strict,
+     difficulté adaptative ~80 %, anti-répétition, mix 70/30,
+     test de transfert.
+   ═════════════════════════════════════════════════════════════ */
+
+const LEITNER_DAYS = [0, 1, 3, 7, 14]; // intervalle par boîte 0..4
+
+const Engine = EA.Engine = {
+
+  /* ---------- Bande d'âge effective d'un profil ---------- */
+  band(p){
+    if (p.settings.bandOverride) return p.settings.bandOverride;
+    return p.age <= 5 ? 'pre' : 'lec';
+  },
+
+  /* Compétences actives du profil (bande + matières activées) */
+  activeSkills(p){
+    const b = this.band(p);
+    return SKILLS.filter(s => s.band === b && !p.settings.subjectsOff.includes(s.subject));
+  },
+
+  /* Îles actives, avec chemins de nœuds ordonnés */
+  islands(p){
+    const per = {};
+    this.activeSkills(p).forEach(s => { (per[s.subject] = per[s.subject] || []).push(s); });
+    return per;
+  },
+
+  /* Un nœud est déverrouillé si c'est le premier de son île ou si le
+     précédent a au moins 1 étoile (terminé une fois). */
+  nodeUnlocked(p, skill){
+    const chain = this.islands(p)[skill.subject] || [];
+    const idx = chain.indexOf(skill);
+    if (idx <= 0) return true;
+    return (p.stars[chain[idx-1].id] || 0) >= 1;
+  },
+
+  /* Prochain nœud recommandé (pour le "pulse" et le défi du jour) */
+  nextNode(p){
+    const isl = this.islands(p);
+    let best = null;
+    for (const sub of Object.keys(isl)){
+      for (const sk of isl[sub]){
+        if (!this.nodeUnlocked(p, sk)) break;
+        const stars = p.stars[sk.id] || 0;
+        if (stars < 3){ if (!best || stars < (p.stars[best.id]||0)) best = sk; break; }
+      }
+    }
+    return best || this.activeSkills(p)[0];
+  },
+
+  /* ---------- Leitner : révisions dues ---------- */
+  dueReviews(p){
+    const t = todayKey();
+    return this.activeSkills(p).filter(s => {
+      const st = p.skills[s.id];
+      return st && st.attempts.length > 0 && st.due <= t && !st.mastered;
+    });
+  },
+
+  onResult(p, skillId, ok){
+    const st = skillState(p, skillId);
+    // Boîte de Leitner
+    if (ok) st.box = Math.min(4, st.box + 1);
+    else    st.box = Math.max(0, st.box - 1);
+    const d = new Date(now() + LEITNER_DAYS[st.box] * 86400000);
+    st.due = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    // Difficulté adaptative (~80 % de réussite visée), jamais annoncée
+    if (ok){ st.upStreak++; st.downErr = 0;
+      if (st.upStreak >= 3 && st.level < 3){ st.level++; st.upStreak = 0; }
+    } else { st.downErr++; st.upStreak = 0;
+      if (st.downErr >= 2 && st.level > 1){ st.level--; st.downErr = 0; }
+    }
+  },
+
+  recordAttempt(p, skillId, ok, rep, ctx, transfer){
+    const st = skillState(p, skillId);
+    st.attempts.push({ d: todayKey(), rep, ok, ctx, transfer: !!transfer });
+    if (st.attempts.length > 60) st.attempts.shift();
+    if (!st.seenCtx.includes(ctx)) st.seenCtx.push(ctx);
+    this.onResult(p, skillId, ok);
+    this.updateMastery(p, skillId, ok, transfer);
+  },
+
+  /* ---------- Critère de maîtrise (4c) ----------
+     ≥5 réussites sur les 6 dernières tentatives, réparties sur
+     ≥2 jours ET ≥2 représentations différentes (parmi les réussites). */
+  masteryCheck(st){
+    const last6 = st.attempts.slice(-6);
+    if (last6.length < 6) return false;
+    const wins = last6.filter(a => a.ok);
+    if (wins.length < 5) return false;
+    const days = new Set(wins.map(a => a.d));
+    const reps = new Set(wins.map(a => a.rep));
+    return days.size >= 2 && reps.size >= 2;
+  },
+
+  /* Proche de la maîtrise → candidat au test de transfert */
+  nearMastery(st){
+    const last6 = st.attempts.slice(-6);
+    return last6.filter(a => a.ok).length >= 4 && !st.mastered;
+  },
+
+  updateMastery(p, skillId, ok, transfer){
+    const st = p.skills[skillId];
+    if (transfer && !ok){ st.singleCtx = true; return; } // « comprise dans un seul contexte »
+    if (transfer && ok) st.singleCtx = false;
+    if (!st.mastered && this.masteryCheck(st)){
+      st.mastered = true;
+      st.singleCtx = false;
+      if ((p.stars[skillId]||0) >= 1) p.stars[skillId] = 3; // 3★ = maîtrisé
+    }
+  },
+
+  masteredCount(p){
+    return this.activeSkills(p).filter(s => p.skills[s.id] && p.skills[s.id].mastered).length;
+  },
+
+  evoStage(p){ // stade d'évolution : seuils de compétences maîtrisées
+    const n = this.masteredCount(p);
+    return n >= 14 ? 4 : n >= 9 ? 3 : n >= 5 ? 2 : n >= 2 ? 1 : 0;
+  },
+
+  /* ---------- Anti-répétition ---------- */
+  pruneRecent(st){
+    const limit = now() - 7 * 86400000;
+    st.recent = st.recent.filter(r => r.t > limit);
+  },
+  wasServed(st, sig){ this.pruneRecent(st); return st.recent.some(r => r.sig === sig); },
+  markServed(st, sig, tpl){
+    st.recent.push({ sig, t: now() });
+    if (st.recent.length > 80) st.recent.shift();
+    st.lastTpl = tpl;
+  },
+
+  /* ---------- Génération d'un exercice varié ----------
+     - jamais la même signature (gabarit+valeurs) dans la semaine,
+     - jamais deux fois le même gabarit d'affilée,
+     - rotation des représentations (privilégie celle la moins vue),
+     - rotation des contextes ; en mode transfert : contexte jamais vu. */
+  makeExercise(p, skill, opts){
+    opts = opts || {};
+    const st = skillState(p, skill.id);
+    const level = Math.max(1, Math.min(3, (opts.levelDelta||0) + (p.settings.levelOverride[skill.subject] || st.level)));
+    // représentation la moins utilisée récemment (assure ≥2 reps pour la maîtrise)
+    const repCounts = {};
+    skill.reps.forEach(r => repCounts[r] = 0);
+    st.attempts.slice(-8).forEach(a => { if (a.rep in repCounts) repCounts[a.rep]++; });
+    const reps = skill.reps.slice().sort((a,b) => repCounts[a] - repCounts[b]);
+    const rep = opts.rep || pick(reps.slice(0, 2));
+    // contexte : transfert → jamais vu ; sinon rotation aléatoire
+    let ctx;
+    if (opts.transfer){
+      const unseen = skill.ctxs.filter(c => !st.seenCtx.includes(c));
+      ctx = unseen.length ? pick(unseen) : pick(skill.ctxs);
+    } else ctx = pick(skill.ctxs);
+    // anti-répétition : jusqu'à 8 tirages pour éviter signatures récentes + gabarit consécutif
+    let ex = null;
+    for (let i=0; i<8; i++){
+      const cand = GEN[skill.id](level, rep, ctx, p);
+      cand.rep = rep; cand.ctx = ctx; cand.skillId = skill.id;
+      const tpl = cand.sig.split('|').slice(0,3).join('|');
+      if (i < 7 && (this.wasServed(st, cand.sig) || (st.lastTpl && st.lastTpl === tpl && i < 5))) { ex = ex || cand; continue; }
+      ex = cand; this.markServed(st, cand.sig, tpl); break;
+    }
+    ex.transfer = !!opts.transfer;
+    return ex;
+  },
+
+  /* ---------- Composition d'une mission ----------
+     ~70 % nœud courant / ~30 % révisions dues (interleaving),
+     structure "peak-end" : 1er et dernier exercices un cran plus faciles. */
+  buildMission(p, skill){
+    const len = p.settings.missionLen || 6;
+    const reviews = shuffle(this.dueReviews(p).filter(s => s.id !== skill.id));
+    const nRev = Math.min(reviews.length, Math.max(0, Math.round(len * 0.3)));
+    const slots = [];
+    for (let i=0;i<len;i++) slots.push({ skill, isNew:true });
+    // insère les révisions au milieu (jamais en 1re ni dernière position)
+    const mids = shuffle(Array.from({length:len-2},(_,i)=>i+1)).slice(0, nRev);
+    mids.forEach((pos, i) => { slots[pos] = { skill: reviews[i], isNew:false }; });
+    const st = skillState(p, skill.id);
+    const wantTransfer = this.nearMastery(st);
+    return slots.map((slot, i) => {
+      const easy = (i === 0 || i === len-1) ? -1 : 0; // peak-end
+      const transfer = slot.isNew && wantTransfer && i === Math.floor(len/2);
+      return this.makeExercise(p, slot.skill, { levelDelta: easy, transfer });
+    });
+  },
+
+  /* ---------- Étoiles du nœud en fin de mission ---------- */
+  missionStars(p, skillId, okCount, total){
+    const st = p.skills[skillId];
+    let stars = 1;                                    // 1★ : terminé
+    if (okCount >= Math.ceil(total * 0.8)) stars = 2; // 2★ : bien réussi
+    if (st && st.mastered) stars = 3;                 // 3★ : maîtrisé (4c)
+    const prev = p.stars[skillId] || 0;
+    p.stars[skillId] = Math.max(prev, stars);
+    return p.stars[skillId];
+  },
+
+  /* ---------- Série de jours (streak, sans culpabilisation) ---------- */
+  touchStreak(p){
+    const t = todayKey();
+    const s = p.streak;
+    if (s.lastDay === t) return;
+    if (s.lastDay){
+      const gap = daysBetween(s.lastDay, t);
+      if (gap === 1) s.count++;
+      else if (gap > 1){
+        if (s.shields > 0 && gap === 2){ s.shields--; s.count++; } // bouclier : protège 1 jour manqué
+        else s.count = 1;
+      }
+    } else s.count = 1;
+    if (s.count > 0 && s.count % 7 === 0) s.shields = Math.min(3, s.shields + 1); // bouclier offert chaque semaine
+    s.lastDay = t;
+  },
+};
+/* ═════════════════════════════════════════════════════════════
+   INTERFACE DE JEU : accueil, carte, missions, récompenses
+   ═════════════════════════════════════════════════════════════ */
+
+let P = null;          // profil actif
+let Mission = null;    // mission en cours
+
+function activeProfile(){ return S.profiles.find(x => x.id === S.activeProfile) || null; }
+
+/* ---------- Accueil ---------- */
+function renderHome(){
+  document.body.dataset.theme = '';
+  document.body.classList.remove('prelecteur');
+  const box = $('home-profiles');
+  box.innerHTML = '';
+  S.profiles.forEach(p => {
+    const th = THEMES[p.theme];
+    const stage = Engine.evoStage(p);
+    const c = el(`<button class="profile-card ${p.theme}">
+      <span class="pmoji">${th.evo[stage]}</span>
+      <span>${esc(p.name)}</span>
+      <span style="font-size:20px;opacity:.9">${th.label} ${th.pmoji}</span>
+    </button>`);
+    c.addEventListener('click', () => enterProfile(p.id));
+    box.appendChild(c);
+  });
+  showScreen('scr-home');
+}
+
+function enterProfile(id){
+  S.activeProfile = id; P = activeProfile();
+  document.body.dataset.theme = P.theme;
+  document.body.classList.toggle('prelecteur', Engine.band(P) === 'pre');
+  // réinitialise le compteur de missions du jour
+  if (P.missionsDay !== todayKey()){ P.missionsDay = todayKey(); P.missionsToday = 0; }
+  save();
+  renderMap();
+  const th = THEMES[P.theme];
+  // Célébration des fiches papier validées par le parent depuis la dernière visite
+  if (P.pendingPaper && P.pendingPaper.coins > 0){
+    const pp = P.pendingPaper;
+    P.pendingPaper = null; save();
+    $('ov-victory-moji').textContent = '📝';
+    $('ov-victory-title').textContent = 'Ta fiche papier a été validée !';
+    $('ov-victory-stars').textContent = '🖍️⭐🖍️';
+    $('ov-victory-text').innerHTML = `Bravo pour ton travail sur papier, ${esc(P.name)} !<br>+${pp.coins} 🪙 ${pp.sheets>1 ? '('+pp.sheets+' fiches)' : ''}`;
+    $('ov-victory-chest').innerHTML = '';
+    confettiRain(th.confetti); Jingle.fanfare();
+    Voice.speak(`Bravo ${P.name} ! Ta fiche sur papier a été validée ! Tu gagnes ${pp.coins} pièces !`, 'fr');
+    const ov = $('ov-victory'); ov.classList.add('active','victory');
+    const prevStage = P.evoSeen, newStage = Engine.evoStage(P);
+    $('btn-victory-ok').onclick = () => {
+      ov.classList.remove('active','victory');
+      if (newStage > prevStage) celebrateEvolution(newStage); else renderMap();
+    };
+    return;
+  }
+  Voice.speak(`Bonjour ${P.name} ! ` + pick(th.cheer), 'fr');
+}
+
+/* ---------- Carte du monde ---------- */
+function renderMap(){
+  P = activeProfile(); if (!P) return renderHome();
+  const th = THEMES[P.theme];
+  $('map-title').textContent = 'Le monde de ' + P.name;
+  $('map-coins').textContent = P.coins;
+  $('map-streak').textContent = P.streak.count;
+  const stage = Engine.evoStage(P);
+  const worn = P.accessories.worn ? (SHOP_ITEMS.find(i=>i.id===P.accessories.worn)||{}).moji || '' : '';
+  $('map-mascot').innerHTML = th.evo[stage] + (worn ? `<span class="acc">${worn}</span>` : '');
+
+  // Défi du jour : nœud recommandé + révisions dues
+  const due = Engine.dueReviews(P);
+  const next = Engine.nextNode(P);
+  const dc = $('daily-challenge');
+  if (next){
+    dc.innerHTML = '';
+    const btn = el(`<button class="big-btn daily" style="width:100%;margin-bottom:14px;font-size:24px">
+      ⚡ Défi du jour : ${esc(next.name)}${due.length ? ' + ' + due.length + ' révision' + (due.length>1?'s':'') : ''} !
+    </button>`);
+    btn.addEventListener('click', () => startMission(next));
+    dc.appendChild(btn);
+  } else dc.innerHTML = '';
+
+  const world = $('world-map');
+  world.innerHTML = '';
+  const islands = Engine.islands(P);
+  for (const sub of Object.keys(islands)){
+    const chain = islands[sub];
+    const isl = th.islands[sub];
+    const totStars = chain.reduce((s,sk)=>s+(P.stars[sk.id]||0),0);
+    const div = el(`<div class="island">
+      <h3><span class="imoji">${isl.moji}</span> ${esc(isl.name)}
+      <span class="island-progress">⭐ ${totStars}/${chain.length*3}</span></h3>
+      <div class="path"></div></div>`);
+    const path = div.querySelector('.path');
+    let nextFound = false;
+    chain.forEach((sk, i) => {
+      const stars = P.stars[sk.id] || 0;
+      const unlocked = Engine.nodeUnlocked(P, sk);
+      const isNext = unlocked && stars < 3 && !nextFound && (sk === next || stars === 0);
+      if (isNext) nextFound = true;
+      const cls = !unlocked ? 'locked' : stars >= 3 ? 'done' : 'avail' + (isNext || sk===next ? ' next' : '');
+      const moji = !unlocked ? '🔒' : stars >= 3 ? '🏆' : (i%2 ? '🎯':'📚');
+      const item = el(`<div class="pathitem">
+        <button class="node ${cls}" ${!unlocked?'disabled':''}>${moji}
+          <span class="nstars">${'⭐'.repeat(stars)}</span></button>
+        <div class="plabel">${esc(sk.name)}</div></div>`);
+      if (unlocked) item.querySelector('.node').addEventListener('click', () => startMission(sk));
+      path.appendChild(item);
+      if (i < chain.length-1) path.appendChild(el('<div class="pathlink">➜</div>'));
+    });
+    world.appendChild(div);
+  }
+
+  // Suggestion de pause après 2 missions (app d'apprentissage, pas un casino)
+  const old = document.querySelector('.pause-suggest'); if (old) old.remove();
+  if (P.missionsToday >= 2 && P.missionsToday % 2 === 0){
+    world.appendChild(el(`<div class="pause-suggest">🌟 ${th.pmoji} « On a bien travaillé, ${esc(P.name)} ! Une petite pause ? Tu peux revenir plus tard ! »</div>`));
+  }
+  showScreen('scr-map');
+}
+
+/* ---------- Mission ---------- */
+function startMission(skill){
+  P = activeProfile();
+  Mission = {
+    skill, exercises: Engine.buildMission(P, skill),
+    idx: 0, ok: 0, errors: 0, tries: 0,
+  };
+  showScreen('scr-mission');
+  renderExercise();
+}
+
+function renderExercise(){
+  const ex = Mission.exercises[Mission.idx];
+  Mission.tries = 0;
+  const th = THEMES[P.theme];
+  // barre de progression : la mascotte avance vers le trésor
+  const pct = Math.round(100 * Mission.idx / Mission.exercises.length);
+  $('mbar-fill').style.width = pct + '%';
+  $('mbar-mascot').style.left = Math.max(4, pct) + '%';
+  $('mbar-mascot').textContent = th.evo[Engine.evoStage(P)];
+  $('ex-consigne').innerHTML = (ex.transfer ? '🌟 ' : '') + ex.consigne;
+  $('ex-visual').innerHTML = ex.visual || '';
+  $('ex-hint').innerHTML = '';
+  $('ex-feedback').textContent = '';
+  const zone = $('ex-interaction');
+  zone.innerHTML = '';
+  if (ex.type === 'qcm') renderQcm(ex, zone);
+  else if (ex.type === 'order') renderOrder(ex, zone);
+  else if (ex.type === 'grid') renderGrid(ex, zone);
+  else if (ex.type === 'trace') renderTrace(ex, zone);
+  if (ex.speech) Voice.speak(ex.speech.text, ex.speech.lang);
+}
+
+/* -- QCM -- */
+function renderQcm(ex, zone){
+  const div = el(`<div class="choices ${ex.choices.length<=2 && !ex.big ? '' : ''}"></div>`);
+  if (ex.choices.some(c => c.html.length > 24)) div.classList.add('one-col');
+  ex.choices.forEach(c => {
+    const b = el(`<button class="choice ${ex.big?'imgc':''}">${c.html}</button>`);
+    b.addEventListener('click', () => answer(c.ok, b, ex));
+    div.appendChild(b);
+  });
+  zone.appendChild(div);
+}
+
+/* -- Remettre en ordre -- */
+function renderOrder(ex, zone){
+  const slots = el('<div class="order-slots"></div>');
+  const pool = el('<div class="order-pool"></div>');
+  const placed = [];
+  function redraw(){
+    slots.innerHTML = '';
+    placed.forEach((tok, i) => {
+      const b = el(`<button class="token insl">${esc(tok.t)}</button>`);
+      b.addEventListener('click', () => { placed.splice(i,1); pool.appendChild(mkTok(tok)); redraw(); });
+      slots.appendChild(b);
+    });
+    if (!placed.length) slots.appendChild(el('<span class="muted small">Touche les mots dans l’ordre ⬇️</span>'));
+  }
+  function mkTok(tok){
+    const b = el(`<button class="token">${esc(tok.t)}</button>`);
+    b.addEventListener('click', () => {
+      placed.push(tok); b.remove(); redraw();
+      if (placed.length === ex.tokens.length){
+        const ok = placed.map(x=>x.t).join('¶') === ex.answerOrder.join('¶');
+        answer(ok, null, ex, () => { // rejouer : tout remettre dans le panier
+          placed.splice(0).forEach(t => pool.appendChild(mkTok(t))); redraw();
+        });
+      }
+    });
+    return b;
+  }
+  shuffle(ex.tokens).forEach(tok => pool.appendChild(mkTok(tok)));
+  redraw();
+  zone.appendChild(slots); zone.appendChild(pool);
+}
+
+/* -- Grille à flèches -- */
+function renderGrid(ex, zone){
+  const g = ex.grid;
+  const seq = [];
+  const wrap = el('<div class="gridwrap"></div>');
+  const grid = el(`<div class="lgrid" style="grid-template-columns:repeat(${g.size},1fr)"></div>`);
+  function drawGrid(px, py){
+    grid.innerHTML = '';
+    for (let y=0;y<g.size;y++) for (let x=0;x<g.size;x++){
+      const cell = el('<div class="lcell"></div>');
+      if (x===g.gx && y===g.gy) cell.textContent = g.goal;
+      if (x===px && y===py) cell.textContent = g.hero;
+      grid.appendChild(cell);
+    }
+  }
+  drawGrid(g.sx, g.sy);
+  const seqZone = el('<div class="seq-zone"></div>');
+  const pad = el('<div class="arrow-pad"></div>');
+  ['⬆️','⬇️','⬅️','➡️'].forEach(d => {
+    const b = el(`<button>${d}</button>`);
+    b.addEventListener('click', () => { if (seq.length < g.maxSeq){ seq.push(d); seqZone.textContent = seq.join(' '); } });
+    pad.appendChild(b);
+  });
+  const clr = el('<button>🗑️</button>');
+  clr.addEventListener('click', () => { seq.length = 0; seqZone.textContent = ''; drawGrid(g.sx,g.sy); });
+  pad.appendChild(clr);
+  const go = el('<button class="go">GO !</button>');
+  go.addEventListener('click', () => {
+    // simule le chemin avec une petite animation
+    let x = g.sx, y = g.sy, i = 0;
+    go.disabled = true;
+    const step = () => {
+      if (i < seq.length){
+        const [dx,dy] = DIRS[seq[i]];
+        x = Math.max(0, Math.min(g.size-1, x+dx));
+        y = Math.max(0, Math.min(g.size-1, y+dy));
+        drawGrid(x,y); i++;
+        setTimeout(step, 320);
+      } else {
+        go.disabled = false;
+        const ok = (x === g.gx && y === g.gy);
+        answer(ok, null, ex, () => { seq.length = 0; seqZone.textContent=''; drawGrid(g.sx,g.sy); });
+      }
+    };
+    step();
+  });
+  pad.appendChild(go);
+  wrap.appendChild(grid); wrap.appendChild(seqZone); wrap.appendChild(pad);
+  zone.appendChild(wrap);
+}
+
+/* -- Tracé au doigt/stylet sur canvas -- */
+function renderTrace(ex, zone){
+  const size = ex.canvasSize;
+  const scale = size / 100;
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wrap = el('<div class="trace-wrap"></div>');
+  const canvas = el(`<canvas class="trace-canvas" width="${size*2}" height="${size*2}" style="width:${size}px;height:${size}px"></canvas>`);
+  const g = canvas.getContext('2d');
+  g.scale(2,2); // netteté écrans Retina
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#7d6bd4';
+  const good = getComputedStyle(document.body).getPropertyValue('--good').trim() || '#4cb98a';
+
+  let strokeIdx = 0, fails = 0, strokeFails = 0;
+  let drawing = false, userPts = [], doneStrokes = [], finished = false;
+  let pulse = 0, demoT = -1;
+
+  const toPx = p => [p[0]*scale, p[1]*scale];
+
+  function drawPath(path, opts){
+    g.beginPath();
+    path.forEach((p,i) => { const [x,y] = toPx(p); i ? g.lineTo(x,y) : g.moveTo(x,y); });
+    g.strokeStyle = opts.color; g.lineWidth = opts.w;
+    g.setLineDash(opts.dash || []);
+    g.globalAlpha = opts.alpha == null ? 1 : opts.alpha;
+    g.stroke();
+    g.setLineDash([]); g.globalAlpha = 1;
+  }
+  function arrowAt(path){
+    // petite flèche de sens au début du trait courant
+    const a = toPx(path[0]), b = toPx(path[Math.min(2, path.length-1)]);
+    const ang = Math.atan2(b[1]-a[1], b[0]-a[0]);
+    const tip = [a[0]+Math.cos(ang)*26, a[1]+Math.sin(ang)*26];
+    g.beginPath();
+    g.moveTo(tip[0], tip[1]);
+    g.lineTo(tip[0]-12*Math.cos(ang-0.45), tip[1]-12*Math.sin(ang-0.45));
+    g.lineTo(tip[0]-12*Math.cos(ang+0.45), tip[1]-12*Math.sin(ang+0.45));
+    g.closePath(); g.fillStyle = good; g.globalAlpha = .85; g.fill(); g.globalAlpha = 1;
+  }
+  function redraw(){
+    g.clearRect(0,0,size,size);
+    // lignes-guides Seyès simplifiées pour les 6-8 ans
+    if (ex.guides){
+      [[10,'#d8d2ea',1],[45,'#cfc8e6',1],[90,'#9a8fc9',2]].forEach(([y,c,w]) => {
+        g.beginPath(); g.moveTo(8, y*scale); g.lineTo(size-8, y*scale);
+        g.strokeStyle = c; g.lineWidth = w; g.setLineDash(y===45?[6,6]:[]); g.stroke(); g.setLineDash([]);
+      });
+    }
+    const modelAlpha = ex.faded ? 0.13 : 0.5;
+    ex.strokes.forEach((path, i) => {
+      if (i < strokeIdx) return;              // les traits faits sont redessinés en couleur plus bas
+      drawPath(path, { color:'#9a8fc9', w: ex.tol>12?10:7, dash:[1, ex.tol>12?16:12], alpha: i===strokeIdx ? Math.max(modelAlpha,.45) : modelAlpha });
+    });
+    doneStrokes.forEach(path => drawPath(path, { color:accent, w: ex.tol>12?12:8 }));
+    if (userPts.length > 1) drawPath(userPts, { color:accent, w: ex.tol>12?12:8, alpha:.9 });
+    if (!finished && strokeIdx < ex.strokes.length){
+      const cur = ex.strokes[strokeIdx];
+      arrowAt(cur);
+      // point de départ animé (pulse)
+      const [sx, sy] = toPx(cur[0]);
+      const r = 9 + (reduced ? 0 : 4*Math.abs(Math.sin(pulse)));
+      g.beginPath(); g.arc(sx, sy, r, 0, Math.PI*2);
+      g.fillStyle = good; g.fill();
+      g.beginPath(); g.arc(sx, sy, 3.5, 0, Math.PI*2); g.fillStyle = '#fff'; g.fill();
+      // démonstration animée (après une erreur)
+      if (demoT >= 0){
+        const L = Math.max(1, Math.floor(cur.length * demoT));
+        drawPath(cur.slice(0, Math.max(2, L)), { color:good, w:8 });
+      }
+    }
+  }
+  let raf;
+  (function loop(){ pulse += .09; if (demoT >= 0){ demoT += .02; if (demoT > 1.15) demoT = -1; } redraw();
+    if (document.body.contains(canvas)) raf = requestAnimationFrame(loop); })();
+
+  function localPt(e){
+    const r = canvas.getBoundingClientRect();
+    return [ (e.clientX - r.left) / scale, (e.clientY - r.top) / scale ];
+  }
+  canvas.addEventListener('pointerdown', e => {
+    if (finished) return;
+    canvas.setPointerCapture(e.pointerId);
+    drawing = true; userPts = [localPt(e)];
+    e.preventDefault();
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!drawing) return;
+    userPts.push(localPt(e));
+    e.preventDefault();
+  });
+  canvas.addEventListener('pointerup', e => {
+    if (!drawing || finished) return;
+    drawing = false;
+    const cur = ex.strokes[strokeIdx];
+    const v = validateStroke(userPts, cur, ex.tol);
+    if (v.ok){
+      doneStrokes.push(cur); strokeIdx++; strokeFails = 0; userPts = [];
+      Jingle.good();
+      if (strokeIdx >= ex.strokes.length){
+        finished = true;
+        const success = fails <= 1; // 0-1 raté au total = réussi (bienveillance calibrée petits doigts)
+        const fb = $('ex-feedback');
+        fb.className = 'feedback';
+        fb.textContent = success ? pick(PRAISE) : "Tu t'es entraîné·e, c'est comme ça qu'on apprend ! 🌱";
+        finishExercise(ex, success);
+      } else {
+        $('ex-feedback').className = 'feedback';
+        $('ex-feedback').textContent = 'Super trait ! Au suivant ! ✏️';
+      }
+    } else {
+      fails++; strokeFails++; userPts = [];
+      const fb = $('ex-feedback');
+      fb.className = 'feedback hint';
+      if (strokeFails >= 3){
+        // on montre, on passe au trait suivant : jamais d'écran bloquant
+        fb.textContent = pick(ERROR_OK);
+        demoT = 0;
+        setTimeout(() => {
+          doneStrokes.push(cur); strokeIdx++;
+          if (strokeIdx >= ex.strokes.length && !finished){
+            finished = true;
+            finishExercise(ex, false);
+          }
+        }, 1400);
+      } else {
+        fb.textContent = v.why === 'depart' ? 'Pars bien du point vert ! 🟢' :
+                         v.why === 'arrivee' ? 'Va jusqu’au bout du trait !' :
+                         pick(ENCOURAGE);
+        $('ex-hint').innerHTML = ex.hint;
+        demoT = 0; // petite démonstration animée du trait
+        Voice.speak('Regarde : pars du point vert et suis la flèche !', 'fr');
+      }
+    }
+    e.preventDefault();
+  });
+  wrap.appendChild(canvas);
+  const tools = el('<div class="trace-tools"></div>');
+  const again = el('<button>↺ Recommencer</button>');
+  again.addEventListener('click', () => {
+    if (finished) return;
+    strokeIdx = 0; doneStrokes = []; userPts = []; strokeFails = 0; demoT = -1;
+  });
+  tools.appendChild(again);
+  wrap.appendChild(tools);
+  zone.appendChild(wrap);
+}
+
+/* ---------- Réponse & feedback (Dweck : effort/stratégie, erreurs normales) ---------- */
+function answer(ok, btn, ex, replayFn){
+  const fb = $('ex-feedback');
+  if (ok){
+    if (btn) btn.classList.add('correct');
+    Jingle.good();
+    const isRetry = Mission.tries > 0;
+    fb.className = 'feedback';
+    fb.textContent = isRetry ? "Tu t'es accroché·e, bravo ! 💪" : pick(PRAISE);
+    const firstTry = Mission.tries === 0;
+    finishExercise(ex, firstTry);
+  } else {
+    Mission.tries++;
+    if (btn) { btn.classList.add('wrong'); btn.disabled = true; }
+    if (Mission.tries === 1){
+      // Erreur 1 : indice ciblé + nouvel essai
+      fb.className = 'feedback hint';
+      fb.textContent = pick(ENCOURAGE);
+      $('ex-hint').innerHTML = ex.hint || '';
+      if (ex.hintSpeech) Voice.speak(ex.hintSpeech.text, ex.hintSpeech.lang);
+      else if (ex.speech) Voice.speak(ex.speech.text, ex.speech.lang);
+      if (replayFn) replayFn();
+    } else {
+      // Erreur 2 : montrer la réponse + mini-explication, puis passer
+      fb.className = 'feedback hint';
+      fb.textContent = pick(ERROR_OK);
+      $('ex-hint').innerHTML = '💡 ' + (ex.explain || '');
+      // surligne la bonne réponse si QCM
+      document.querySelectorAll('#ex-interaction .choice').forEach((b,i) => {
+        if (ex.choices && ex.choices.find(c => c.ok && b.innerHTML === c.html)) b.classList.add('correct');
+        b.disabled = true;
+      });
+      finishExercise(ex, false);
+    }
+  }
+}
+
+function finishExercise(ex, success){
+  Engine.recordAttempt(P, ex.skillId, success, ex.rep, ex.ctx, ex.transfer);
+  if (success) Mission.ok++;
+  save();
+  const delay = success ? 1100 : 2600; // laisser lire l'explication après une erreur
+  setTimeout(() => {
+    if (!Mission) return; // l'enfant a quitté la mission pendant le délai
+    Mission.idx++;
+    if (Mission.idx >= Mission.exercises.length) endMission();
+    else renderExercise();
+  }, delay);
+}
+
+/* ---------- Fin de mission : pièces, étoiles, coffre, évolution ---------- */
+function endMission(){
+  const th = THEMES[P.theme];
+  Engine.touchStreak(P);
+  P.missionsToday++;
+  const stars = Engine.missionStars(P, Mission.skill.id, Mission.ok, Mission.exercises.length);
+  let coins = 10 + stars;
+  // Coffre surprise (~1 mission sur 4, jamais annoncé : récompense variable sobre)
+  P.chestSeed = (P.chestSeed + 1) || 1;
+  const chest = (rnd(4) === 0) ? rndInt(5, 15) : 0;
+  P.coins += coins + chest;
+  save();
+  Sync.run('mission'); // opportuniste : envoie la progression si en ligne
+  $('mbar-fill').style.width = '100%';
+  $('mbar-mascot').style.left = '100%';
+  // Overlay de victoire
+  $('ov-victory-moji').textContent = th.victoryMoji;
+  $('ov-victory-title').textContent = pick(th.cheer);
+  $('ov-victory-stars').textContent = '⭐'.repeat(Math.max(1,stars));
+  $('ov-victory-text').innerHTML = `Mission terminée ! +${coins} 🪙` +
+    (Mission.ok === Mission.exercises.length ? '<br>Sans-faute : quel entraînement ! 💪' : '<br>Tu as bien travaillé, continue comme ça !');
+  $('ov-victory-chest').innerHTML = chest ? `<div style="font-size:44px">🎁 Coffre surprise : +${chest} 🪙 !</div>` : '';
+  confettiRain(th.confetti);
+  Jingle.fanfare();
+  Voice.speak('Bravo ' + P.name + ' ! Mission terminée !', 'fr');
+  const ov = $('ov-victory'); ov.classList.add('active','victory');
+  const prevStage = P.evoSeen, newStage = Engine.evoStage(P);
+  $('btn-victory-ok').onclick = () => {
+    ov.classList.remove('active','victory');
+    if (newStage > prevStage){ celebrateEvolution(newStage); }
+    else renderMap();
+  };
+}
+
+function celebrateEvolution(stage){
+  const th = THEMES[P.theme];
+  P.evoSeen = stage; save();
+  $('ov-evo-moji').textContent = th.evo[stage];
+  $('ov-evo-text').textContent = `${th.evoNames[stage]} ! Tes compétences maîtrisées font grandir ta mascotte !`;
+  confettiRain(th.confetti); Jingle.evo();
+  Voice.speak('Incroyable ! Ta mascotte évolue : ' + th.evoNames[stage] + ' !', 'fr');
+  const ov = $('ov-evo'); ov.classList.add('active');
+  $('btn-evo-ok').onclick = () => { ov.classList.remove('active'); renderMap(); };
+}
+
+function confettiRain(mojis){
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i=0;i<24;i++){
+    const c = el(`<div class="confetti" style="left:${rnd(100)}vw;animation-duration:${1.5+Math.random()*1.5}s">${pick(mojis)}</div>`);
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 3400);
+  }
+}
+
+/* ---------- Boutique ---------- */
+function renderShop(){
+  const th = THEMES[P.theme];
+  $('shop-coins').textContent = P.coins;
+  $('shop-mascot').textContent = th.evo[Engine.evoStage(P)];
+  const worn = P.accessories.worn ? (SHOP_ITEMS.find(i=>i.id===P.accessories.worn)||{}).moji||'' : '';
+  $('shop-worn').textContent = worn;
+  const grid = $('shop-grid');
+  grid.innerHTML = '';
+  SHOP_ITEMS.forEach(item => {
+    const owned = P.accessories.owned.includes(item.id);
+    const isWorn = P.accessories.worn === item.id;
+    const d = el(`<div class="shop-item"><div class="smoji">${item.moji}</div>
+      <div style="font-weight:800;font-size:20px">${item.name}</div>
+      <button class="${owned ? (isWorn?'worn':'owned') : ''}">${owned ? (isWorn?'Porté ✓':'Porter') : item.price + ' 🪙'}</button></div>`);
+    d.querySelector('button').addEventListener('click', () => {
+      if (!owned){
+        if (P.coins >= item.price){ P.coins -= item.price; P.accessories.owned.push(item.id); P.accessories.worn = item.id; Jingle.coin(); }
+        else { Voice.speak('Il te faut encore des pièces ! Termine des missions !', 'fr'); return; }
+      } else P.accessories.worn = isWorn ? null : item.id;
+      save(); renderShop();
+    });
+    grid.appendChild(d);
+  });
+  showScreen('scr-shop');
+}
+/* ═════════════════════════════════════════════════════════════
+   MODE PARENT : verrou, tableau de bord, réglages,
+   export/import JSON, générateur de fiches imprimables
+   ═════════════════════════════════════════════════════════════ */
+
+let lockAnswer = null;
+
+function openLock(){
+  const a = rndInt(6,9), b = rndInt(4,9);
+  lockAnswer = a*b;
+  $('lock-question').textContent = `${a} × ${b} = ?`;
+  $('lock-answer').value = '';
+  showScreen('scr-lock');
+  setTimeout(() => $('lock-answer').focus(), 150);
+}
+
+function renderParent(){
+  // avertissements stockage
+  const warnBox = $('parent-storage-warn');
+  warnBox.innerHTML = '';
+  if (!Store.usable){
+    warnBox.appendChild(el(`<div class="warn-banner">⚠️ Le stockage est indisponible sur cet appareil (navigation privée ?).
+      La progression ne sera pas conservée après fermeture — pensez à exporter la sauvegarde.</div>`));
+  }
+  // rappel doux d'export (> 7 jours)
+  const rem = $('export-reminder');
+  const days = S.lastExport ? Math.floor((now() - S.lastExport)/86400000) : null;
+  if (days === null || days > 7){
+    rem.innerHTML = `<div class="warn-banner">💡 ${days===null ? 'Aucun export effectué pour l’instant.' : 'Dernier export il y a ' + days + ' jours.'}
+      Sur iPhone/iPad, iOS peut effacer la sauvegarde locale : un export JSON régulier met la progression à l’abri.</div>`;
+  } else rem.innerHTML = `<p class="small muted">Dernier export : il y a ${days} jour${days>1?'s':''}. ✓</p>`;
+
+  // sélecteurs enfants
+  ['parent-child-select','print-child'].forEach(id => {
+    const sel = $(id); sel.innerHTML = '';
+    S.profiles.forEach(p => sel.appendChild(el(`<option value="${p.id}">${esc(p.name)} (${THEMES[p.theme].label})</option>`)));
+  });
+  $('parent-child-select').onchange = () => { renderDashboard(); renderSettings(); };
+  // synchronisation
+  $('sync-url').value = (S.sync && S.sync.url) || '';
+  $('sync-status').textContent = Sync.describe() + '  ·  App v' + APP_VERSION;
+  renderDashboard(); renderSettings(); renderPrintSubjects(); renderSheetsPending();
+  showScreen('scr-parent');
+}
+
+/* ---------- Tableau de bord ---------- */
+function skillStatus(p, sk){
+  const st = p.skills[sk.id];
+  if (!st || !st.attempts.length) return 'nonvu';
+  if (st.mastered) return 'ok';
+  if (st.singleCtx) return 'uni';
+  const last6 = st.attempts.slice(-6);
+  const rate = last6.filter(a=>a.ok).length / last6.length;
+  return rate < 0.5 ? 'fragile' : 'encours';
+}
+function renderDashboard(){
+  const p = S.profiles.find(x => x.id === $('parent-child-select').value) || S.profiles[0];
+  if (!p) return;
+  const box = $('parent-dashboard');
+  const skills = Engine.activeSkills(p);
+  const seen = skills.filter(s => p.skills[s.id] && p.skills[s.id].attempts.length);
+  const mastered = seen.filter(s => p.skills[s.id].mastered);
+  const uni = seen.filter(s => skillStatus(p,s)==='uni');
+  const fragile = seen.filter(s => skillStatus(p,s)==='fragile');
+  const due = Engine.dueReviews(p);
+  // taux de réussite par matière (30 dernières tentatives)
+  const bySub = {};
+  seen.forEach(s => {
+    const at = p.skills[s.id].attempts.slice(-30);
+    const o = bySub[s.subject] = bySub[s.subject] || { ok:0, n:0 };
+    o.ok += at.filter(a=>a.ok).length; o.n += at.length;
+  });
+  let html = `<div style="margin:8px 0">
+    <span class="stat-pill">✅ Maîtrisées : ${mastered.length}</span>
+    <span class="stat-pill">📈 En cours : ${seen.length - mastered.length}</span>
+    <span class="stat-pill">🔄 Révisions dues : ${due.length}</span>
+    <span class="stat-pill">🔥 Série : ${p.streak.count} j (🛡️ ×${p.streak.shields})</span>
+    <span class="stat-pill">🪙 ${p.coins}</span></div>`;
+  html += `<div style="margin:6px 0">` + Object.keys(bySub).map(sub => {
+    const o = bySub[sub];
+    return `<span class="stat-pill">${SUBJECTS[sub].label} : ${o.n ? Math.round(100*o.ok/o.n) : 0} % (${o.n} ex.)</span>`;
+  }).join('') + `</div>`;
+  if (uni.length) html += `<div class="warn-banner" style="margin-top:8px">🌍 Comprises dans un seul contexte — à retravailler « en vrai » (au marché, au stand…) :
+    ${uni.map(s=>esc(s.name)).join(', ')}</div>`;
+  html += '<div style="margin-top:10px">';
+  skills.forEach(sk => {
+    const stt = skillStatus(p, sk);
+    const tag = { ok:['ok','Maîtrisée ✓'], encours:['encours','En cours'], fragile:['fragile','Fragile'], uni:['uni','1 seul contexte'], nonvu:['', '—'] }[stt];
+    const st = p.skills[sk.id];
+    const stars = p.stars[sk.id] || 0;
+    html += `<div class="skill-line"><span class="grow">${esc(sk.name)} <span class="muted small">(${SUBJECTS[sk.subject].label})</span></span>
+      <span>${'⭐'.repeat(stars)}</span>
+      ${tag[0] ? `<span class="tag ${tag[0]}">${tag[1]}</span>` : `<span class="muted small">pas encore vue</span>`}
+      ${st ? `<span class="muted small">niv.${st.level} · boîte ${st.box}</span>` : ''}</div>`;
+  });
+  html += '</div>';
+  box.innerHTML = html;
+}
+
+/* ---------- Réglages ---------- */
+function renderSettings(){
+  const p = S.profiles.find(x => x.id === $('parent-child-select').value) || S.profiles[0];
+  if (!p) return;
+  $('parent-settings-child').textContent = '— ' + p.name;
+  const box = $('parent-settings');
+  const subs = Object.keys(SUBJECTS).filter(sub => SKILLS.some(s => s.subject===sub && s.band===Engine.band(p)));
+  box.innerHTML = `
+    <label class="plabel">Âge (fixe le niveau de départ)</label>
+    <select id="set-age">${Array.from({length:6},(_,i)=>i+3).map(a=>`<option value="${a}" ${a===p.age?'selected':''}>${a} ans</option>`).join('')}</select>
+    <label class="plabel">Parcours</label>
+    <select id="set-band">
+      <option value="" ${!p.settings.bandOverride?'selected':''}>Automatique selon l’âge (${p.age<=5?'3-5 ans':'6-8 ans'})</option>
+      <option value="pre" ${p.settings.bandOverride==='pre'?'selected':''}>3-5 ans (pré-lecteur)</option>
+      <option value="lec" ${p.settings.bandOverride==='lec'?'selected':''}>6-8 ans (lecteur)</option>
+    </select>
+    <label class="plabel">Exercices par mission</label>
+    <select id="set-len">${[5,6,7,8].map(n=>`<option value="${n}" ${n===(p.settings.missionLen||6)?'selected':''}>${n}</option>`).join('')}</select>
+    <label class="plabel">Matières actives</label>
+    <div id="set-subs">${subs.map(sub => `<label class="stat-pill" style="cursor:pointer">
+      <input type="checkbox" data-sub="${sub}" ${p.settings.subjectsOff.includes(sub)?'':'checked'}> ${SUBJECTS[sub].label}</label>`).join(' ')}</div>
+    <label class="plabel">Niveau imposé par matière (— = adaptatif)</label>
+    <div>${subs.map(sub => `<label class="stat-pill">${SUBJECTS[sub].label}
+      <select data-lvl="${sub}" style="width:auto;padding:4px 8px;font-size:18px">
+        <option value="">—</option>${[1,2,3].map(l=>`<option value="${l}" ${p.settings.levelOverride[sub]==l?'selected':''}>${l}</option>`).join('')}
+      </select></label>`).join(' ')}</div>`;
+  $('set-age').onchange = e => { p.age = +e.target.value; save(); renderDashboard(); };
+  $('set-band').onchange = e => { p.settings.bandOverride = e.target.value || null; save(); renderDashboard(); renderSettings(); };
+  $('set-len').onchange = e => { p.settings.missionLen = +e.target.value; save(); };
+  box.querySelectorAll('input[data-sub]').forEach(cb => cb.onchange = () => {
+    const sub = cb.dataset.sub;
+    if (cb.checked) p.settings.subjectsOff = p.settings.subjectsOff.filter(s=>s!==sub);
+    else if (!p.settings.subjectsOff.includes(sub)) p.settings.subjectsOff.push(sub);
+    save(); renderDashboard();
+  });
+  box.querySelectorAll('select[data-lvl]').forEach(sel => sel.onchange = () => {
+    const sub = sel.dataset.lvl;
+    if (sel.value) p.settings.levelOverride[sub] = +sel.value; else delete p.settings.levelOverride[sub];
+    save();
+  });
+}
+
+/* ---------- Export / import JSON (2 taps) ---------- */
+function doExport(){
+  S.lastExport = now(); save();
+  const data = JSON.stringify(S, null, 1);
+  const blob = new Blob([data], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ecole-aventure-sauvegarde-' + todayKey() + '.json';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  renderParent();
+}
+function doImport(file){
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result);
+      if (!data || !data.v || !Array.isArray(data.profiles)) throw new Error('format');
+      S = data; save();
+      alert('Sauvegarde importée ! ✓');
+      renderParent();
+    } catch(e){ alert('Fichier invalide : ce n’est pas une sauvegarde École Aventure.'); }
+  };
+  r.readAsText(file);
+}
+
+/* ---------- Générateur de fiches imprimables ----------
+   Utilise le même moteur de variation (4a) : jamais deux fiches identiques.
+   Rendu N&B économe en encre, en-tête prénom/date, corrigé sur page séparée. */
+function renderPrintSubjects(){
+  const sel = $('print-subject');
+  sel.innerHTML = '<option value="__jour__">⚡ Mission du jour (multi-matières + révisions dues)</option>' +
+                  '<option value="__ecriture__">✍️ Écriture (lignes Seyès, lettre modèle)</option>';
+  Object.keys(SUBJECTS).forEach(sub => sel.appendChild(el(`<option value="${sub}">${SUBJECTS[sub].label}</option>`)));
+}
+
+/* ---------- Registre des fiches (boucle papier → écran) ---------- */
+function registerSheet(p, title, items){
+  const id = 'F' + todayKey().replace(/-/g,'').slice(2) + '-' + (S.sheetSeq++);
+  S.sheets.push({ id, child: p.id, title, date: todayKey(), items, status:'pending' });
+  if (S.sheets.length > 60) S.sheets = S.sheets.filter(s => s.status === 'pending').concat(S.sheets.filter(s => s.status !== 'pending').slice(-30));
+  save();
+  return id;
+}
+
+/* Validation parent : réussie / partiellement / à refaire.
+   Alimente le moteur (représentation « papier ») + crédite les pièces,
+   avec célébration à la prochaine ouverture du profil enfant. */
+const SHEET_VERDICTS = {
+  ok:   { frac:1,   coins:10, label:'✅ Réussie' },
+  mid:  { frac:0.5, coins:5,  label:'🟡 En partie' },
+  redo: { frac:0,   coins:2,  label:'🔁 À refaire' }, // 2 pièces : l'effort compte aussi
+};
+function validateSheet(sheet, verdict){
+  const p = S.profiles.find(x => x.id === sheet.child);
+  const v = SHEET_VERDICTS[verdict];
+  if (!p || !v || sheet.status !== 'pending') return;
+  sheet.items.forEach((it, i) => {
+    if (!SKILL_BY_ID[it.skillId]) return;
+    const ok = v.frac >= 1 ? true : v.frac <= 0 ? false : (i % 2 === 0); // « en partie » : une sur deux
+    Engine.recordAttempt(p, it.skillId, ok, 'papier', 'papier');
+  });
+  p.coins += v.coins;
+  p.pendingPaper = { coins: (p.pendingPaper ? p.pendingPaper.coins : 0) + v.coins,
+                     sheets: (p.pendingPaper ? p.pendingPaper.sheets : 0) + 1 };
+  sheet.status = verdict; sheet.validatedAt = todayKey();
+  p.touched = now(); // la validation modifie ce profil (fusion de sync)
+  save();
+  Sync.run('fiche');
+  renderSheetsPending(); renderDashboard();
+}
+function renderSheetsPending(){
+  const box = $('sheets-pending');
+  const pending = S.sheets.filter(s => s.status === 'pending');
+  const recent = S.sheets.filter(s => s.status !== 'pending').slice(-4).reverse();
+  let html = '';
+  if (!pending.length) html += '<p class="small muted">Aucune fiche en attente. Imprimez-en une ci-dessous : elle apparaîtra ici.</p>';
+  box.innerHTML = html;
+  pending.forEach(sh => {
+    const p = S.profiles.find(x => x.id === sh.child);
+    const line = el(`<div class="sheet-line"><span class="sid">${esc(sh.id)}</span>
+      <span>${esc(p ? p.name : '?')} — ${esc(sh.title)} <span class="muted small">(${sh.items.length} ex., ${esc(sh.date)})</span></span>
+      <span class="sheet-btns">
+        <button class="v-ok">✅ Réussie</button>
+        <button class="v-mid">🟡 En partie</button>
+        <button class="v-redo">🔁 À refaire</button>
+        <button class="v-del" title="Supprimer sans valider">🗑️</button>
+      </span></div>`);
+    line.querySelector('.v-ok').onclick  = () => validateSheet(sh, 'ok');
+    line.querySelector('.v-mid').onclick = () => validateSheet(sh, 'mid');
+    line.querySelector('.v-redo').onclick= () => validateSheet(sh, 'redo');
+    line.querySelector('.v-del').onclick = () => { S.sheets = S.sheets.filter(x => x !== sh); save(); renderSheetsPending(); };
+    box.appendChild(line);
+  });
+  recent.forEach(sh => {
+    const p = S.profiles.find(x => x.id === sh.child);
+    box.appendChild(el(`<div class="sheet-line" style="opacity:.55"><span class="sid">${esc(sh.id)}</span>
+      <span>${esc(p ? p.name : '?')} — ${esc(sh.title)}</span>
+      <span style="margin-left:auto" class="small">${SHEET_VERDICTS[sh.status] ? SHEET_VERDICTS[sh.status].label : ''} le ${esc(sh.validatedAt||'')}</span></div>`));
+  });
+}
+
+function exToPrint(ex, i){
+  // convertit un exercice du moteur en ligne imprimable N&B
+  let body = ex.consigne;
+  let answer = '';
+  if (ex.type === 'qcm'){
+    const opts = ex.choices.map(c => c.html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim());
+    const okOpt = ex.choices.find(c => c.ok);
+    answer = okOpt ? okOpt.html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim() : '';
+    const isNum = ex.choices.every(c => /^[0-9]+( €)?$/.test(c.html.replace(/<[^>]+>/g,'').trim()));
+    if (isNum) body += ' <span class="writeline"></span>';
+    else body += '<br><span class="pemoji">' + opts.map(o => '▢ ' + esc(o)).join(' &nbsp;&nbsp; ') + '</span>';
+    if (ex.visual && !/bar-seg/.test(ex.visual)){
+      const vis = ex.visual.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+      if (vis && vis.length < 90) body = '<span class="pemoji">' + vis + '</span><br>' + body;
+    }
+  } else if (ex.type === 'order'){
+    body += '<br>Mots mélangés : <b>' + shuffle(ex.answerOrder.slice()).join(' / ') + '</b><br><span class="writeline" style="min-width:120mm"></span>';
+    answer = ex.answerOrder.join(' ');
+  } else if (ex.type === 'trace'){
+    // exercice de tracé → ligne d'écriture Seyès avec lettre modèle et modèles estompés
+    const cls = /[a-z]/.test(ex.glyph) ? 'minus' : '';
+    body = `Écris la lettre ci-dessous :
+      <div class="seyes-row ${cls}"><span class="seyes-model">${esc(ex.glyph)}</span>
+      <span class="seyes-ghost" style="left:22mm">${esc(ex.glyph)}</span>
+      <span class="seyes-ghost" style="left:42mm">${esc(ex.glyph)}</span></div>`;
+    answer = 'Modèle : « ' + ex.glyph + ' » (vérifier le sens des traits)';
+  } else if (ex.type === 'grid'){
+    body = `Dessine le chemin : départ (${ex.grid.sx+1},${ex.grid.sy+1}) → arrivée (${ex.grid.gx+1},${ex.grid.gy+1}) sur un quadrillage de ${ex.grid.size}×${ex.grid.size}. Écris la suite de flèches : <span class="writeline"></span>`;
+    answer = ex.explain.replace('Le chemin était : ','');
+  }
+  return { body: `<div class="pex"><span class="pnum">${i+1}.</span> ${body}</div>`,
+           corr: `<div class="pex"><span class="pnum">${i+1}.</span> ${esc(answer) || ex.explain || ''}</div>` };
+}
+
+/* Fiche d'écriture : lignes Seyès simplifiées, lettre modèle en début de
+   ligne + 2 modèles estompés à repasser. Priorité aux lettres du prénom et
+   aux glyphes en cours de travail à l'écran ; complétée aléatoirement. */
+function generateWritingSheet(p, count){
+  const band = Engine.band(p);
+  const skillIds = band === 'pre' ? ['t_maj','t_chiffres'] : ['t_min','t_chiffres2'];
+  const rows = [];
+  const seen = new Set();
+  const addRow = (glyph, skillId) => {
+    if (seen.has(glyph) || !TRACE_GLYPHS[glyph]) return;
+    seen.add(glyph); rows.push({ glyph, skillId });
+  };
+  // 1. lettres du prénom
+  const letterSkill = skillIds[0];
+  const nameLetters = [...new Set(p.name.split(''))].map(c => band==='pre' ? c.toUpperCase() : c.toLowerCase());
+  shuffle(nameLetters).forEach(c => { if (rows.length < Math.ceil(count/2)) addRow(c, letterSkill); });
+  // 2. glyphes déjà travaillés à l'écran (en cours)
+  skillIds.forEach(id => {
+    const st = p.skills[id];
+    if (st) st.recent.slice(-10).forEach(r => {
+      const glyph = r.sig.split('|')[2];
+      if (rows.length < count) addRow(glyph, id);
+    });
+  });
+  // 3. complément aléatoire lettres + chiffres
+  let guard = 0;
+  while (rows.length < count && guard++ < 200){
+    const id = pick(skillIds);
+    addRow(pick(TRACE_SETS[id].glyphs), id);
+    if (seen.size >= TRACE_SETS[skillIds[0]].glyphs.length + TRACE_SETS[skillIds[1]].glyphs.length) break;
+  }
+  const d = new Date(now());
+  const dateStr = d.toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' });
+  const sheetId = registerSheet(p, 'Fiche Écriture', rows.map(r => ({ skillId: r.skillId, rep:'papier' })));
+  const head = `<div class="phead"><span>Prénom : <b>${esc(p.name)}</b></span><span>Fiche Écriture — n° ${sheetId}</span><span>Date : ${dateStr}</span></div>`;
+  const body = rows.map(r => {
+    const cls = /[a-z]/.test(r.glyph) ? 'minus' : '';
+    return `<div class="seyes-row ${cls}"><span class="seyes-model">${esc(r.glyph)}</span>
+      <span class="seyes-ghost" style="left:22mm">${esc(r.glyph)}</span>
+      <span class="seyes-ghost" style="left:42mm">${esc(r.glyph)}</span></div>`;
+  }).join('');
+  $('print-zone').innerHTML = `<div class="psheet">${head}${body}
+    <div class="pfoot">École Aventure — fiche n° ${sheetId} · à valider dans l'espace parents après le travail ✂️</div></div>`;
+  window.print();
+  renderSheetsPending();
+}
+
+function generateWorksheet(){
+  const p = S.profiles.find(x => x.id === $('print-child').value) || S.profiles[0];
+  const subject = $('print-subject').value;
+  const count = +$('print-count').value;
+  if (subject === '__ecriture__') return generateWritingSheet(p, count);
+  const skills = Engine.activeSkills(p);
+  let pool, title;
+  if (subject === '__jour__'){
+    const due = Engine.dueReviews(p);
+    pool = due.length ? due : skills;                       // mission du jour = révisions dues d'abord
+    title = 'Mission du jour';
+  } else {
+    pool = skills.filter(s => s.subject === subject);
+    title = 'Fiche ' + SUBJECTS[subject].label;
+  }
+  if (!pool.length){ alert('Aucune compétence disponible pour cette sélection.'); return; }
+  const exs = [];
+  const usedSigs = new Set();
+  let guard = 0;
+  while (exs.length < count && guard++ < count*8){
+    const sk = pool[exs.length % pool.length];
+    // fiches : on privilégie l'imagé/abstrait (le concret animé passe mal sur papier)
+    const rep = sk.reps.includes('abstrait') ? pick(['image','abstrait']) : pick(sk.reps);
+    const ex = Engine.makeExercise(p, sk, { rep });
+    if (usedSigs.has(ex.sig)) continue;
+    usedSigs.add(ex.sig);
+    exs.push(ex);
+  }
+  const d = new Date(now());
+  const dateStr = d.toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' });
+  const sheetId = registerSheet(p, title, exs.map(ex => ({ skillId: ex.skillId, rep:'papier' })));
+  const head = `<div class="phead"><span>Prénom : <b>${esc(p.name)}</b></span><span>${title} — n° ${sheetId}</span><span>Date : ${dateStr}</span></div>`;
+  const items = exs.map((ex,i) => exToPrint(ex,i));
+  $('print-zone').innerHTML =
+    `<div class="psheet">${head}${items.map(x=>x.body).join('')}
+       <div class="pfoot">École Aventure — fiche n° ${sheetId} · à valider dans l'espace parents ✂️</div></div>
+     <div class="psheet pcorrige">${head}<h2>✅ Corrigé (page parent)</h2>${items.map(x=>x.corr).join('')}</div>`;
+  window.print();
+  renderSheetsPending();
+}
+/* ═════════════════════════════════════════════════════════════
+   INITIALISATION, NAVIGATION, AUTO-TESTS
+   ═════════════════════════════════════════════════════════════ */
+
+/* ---------- Premier lancement : création des deux profils ---------- */
+function renderSetup(){
+  ['setup-age-licorne','setup-age-dino'].forEach(id => {
+    const sel = $(id); sel.innerHTML = '';
+    for (let a=3;a<=8;a++) sel.appendChild(el(`<option value="${a}" ${a===4?'selected':''}>${a} ans</option>`));
+  });
+  showScreen('scr-setup');
+}
+function finishSetup(){
+  const nl = ($('setup-name-licorne').value || 'Licorne').trim() || 'Licorne';
+  const nd = ($('setup-name-dino').value || 'Dino').trim() || 'Dino';
+  S.profiles = [
+    defaultProfile('licorne', nl, +$('setup-age-licorne').value),
+    defaultProfile('dino', nd, +$('setup-age-dino').value),
+  ];
+  S.setupDone = true;
+  save();
+  renderHome();
+}
+
+/* ---------- Câblage des événements ---------- */
+function wire(){
+  $('btn-setup-done').addEventListener('click', finishSetup);
+  $('btn-setup-sync').addEventListener('click', async () => {
+    const url = prompt('Collez l’adresse de synchronisation (URL Firebase se terminant par .json) :');
+    if (!url) return;
+    if (!validSyncUrl(url.trim())){
+      $('setup-sync-status').textContent = 'Adresse invalide : elle doit commencer par https:// et finir par .json';
+      return;
+    }
+    S.sync = S.sync || {}; S.sync.url = url.trim(); save();
+    $('setup-sync-status').textContent = 'Récupération en cours…';
+    const ok = await Sync.run('setup');
+    if (ok && S.setupDone){ $('setup-sync-status').textContent = ''; renderHome(); }
+    else $('setup-sync-status').textContent = ok
+      ? 'Connecté, mais aucune progression trouvée à cette adresse — créez les profils ci-dessus.'
+      : 'Connexion impossible pour l’instant (' + Sync.state.last + ') — vérifiez l’adresse ou le wi-fi.';
+  });
+  $('btn-parent-entry').addEventListener('click', openLock);
+  $('btn-back-home').addEventListener('click', () => { S.activeProfile = null; save(); renderHome(); });
+  $('btn-shop').addEventListener('click', renderShop);
+  $('btn-shop-back').addEventListener('click', renderMap);
+  $('map-mascot').addEventListener('click', () => {
+    const th = THEMES[P.theme];
+    Voice.speak(pick(th.cheer) + ' ' + pick(PRAISE), 'fr');
+  });
+  $('btn-quit-mission').addEventListener('click', () => { Mission = null; renderMap(); });
+  $('btn-speak').addEventListener('click', () => {
+    if (Mission && Mission.exercises[Mission.idx] && Mission.exercises[Mission.idx].speech){
+      const sp = Mission.exercises[Mission.idx].speech;
+      Voice.speak(sp.text, sp.lang);
+    }
+  });
+  $('btn-lock-cancel').addEventListener('click', () => S.setupDone ? renderHome() : renderSetup());
+  $('btn-lock-ok').addEventListener('click', () => {
+    if (+$('lock-answer').value === lockAnswer) renderParent();
+    else { $('lock-answer').value = ''; $('lock-question').textContent += ' 🤔'; openLock(); }
+  });
+  $('lock-answer').addEventListener('keydown', e => { if (e.key === 'Enter') $('btn-lock-ok').click(); });
+  $('btn-parent-back').addEventListener('click', renderHome);
+  $('btn-export').addEventListener('click', doExport);
+  $('btn-import').addEventListener('click', () => $('import-file').click());
+  $('import-file').addEventListener('change', e => { if (e.target.files[0]) doImport(e.target.files[0]); e.target.value=''; });
+  $('btn-print').addEventListener('click', generateWorksheet);
+  $('btn-sync-save').addEventListener('click', () => {
+    const url = $('sync-url').value.trim();
+    if (url && !validSyncUrl(url)){
+      alert('L’adresse doit être une URL https se terminant par .json (voir le guide).');
+      return;
+    }
+    S.sync = S.sync || {}; S.sync.url = url; save();
+    $('sync-status').textContent = url ? 'Adresse enregistrée. Synchronisation…' : 'Synchronisation désactivée.';
+    if (url) Sync.run('config');
+  });
+  $('btn-sync-now').addEventListener('click', async () => {
+    $('sync-status').textContent = 'Synchronisation en cours…';
+    const ok = await Sync.run('manuel');
+    $('sync-status').textContent = Sync.describe() + (ok ? ' ✓' : '');
+  });
+}
+
+/* ---------- Démarrage ---------- */
+function boot(){
+  load();
+  wire();
+  if (!S.setupDone) renderSetup();
+  else renderHome();
+  // Synchronisation opportuniste : à l'ouverture, au retour du réseau,
+  // et quand l'app repasse au premier plan (retour du wi-fi sur iPad).
+  Sync.run('boot');
+  window.addEventListener('online', () => Sync.run('online'));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') Sync.run('visible');
+  });
+  // Version hébergée (PWA) : le service worker gère cache hors-ligne +
+  // mise à jour automatique. Ignoré en fichier local (file://).
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+document.addEventListener('DOMContentLoaded', boot);
+
+/* ═════════════════════════════════════════════════════════════
+   AUTO-TESTS (EA.runTests()) — vérifie le moteur pédagogique :
+   générateurs, Leitner (via l'horloge décalée), maîtrise, mix 70/30,
+   anti-répétition, fiches. Exécutés avant livraison ; inoffensifs
+   en production (jamais appelés automatiquement).
+   ═════════════════════════════════════════════════════════════ */
+EA.runTests = function(){
+  const R = []; const T = (name, fn) => { try { fn(); R.push(['OK', name]); } catch(e){ R.push(['FAIL', name + ' — ' + e.message]); } };
+  const assert = (c, m) => { if (!c) throw new Error(m || 'assertion'); };
+  const saveState = JSON.stringify(S), saveOffset = EA.debug.dayOffset;
+  const p1 = defaultProfile('licorne','TestFille',4);
+  const p2 = defaultProfile('dino','TestFils',7);
+
+  T('générateurs : chaque compétence × 3 niveaux × toutes représentations', () => {
+    SKILLS.forEach(sk => {
+      const p = sk.band === 'pre' ? p1 : p2;
+      for (let lvl=1; lvl<=3; lvl++) sk.reps.forEach(rep => sk.ctxs.forEach(ctx => {
+        for (let i=0;i<12;i++){
+          const ex = GEN[sk.id](lvl, rep, ctx, p);
+          assert(ex && ex.consigne && ex.sig, sk.id + ' sans consigne/sig');
+          if (ex.type === 'qcm'){
+            assert(ex.choices.length >= 2, sk.id + ' <2 choix');
+            assert(ex.choices.filter(c=>c.ok).length === 1, sk.id + ' pas exactement 1 bonne réponse (' + ex.sig + ')');
+          }
+          if (ex.type === 'order') assert(ex.answerOrder.length >= 3, sk.id + ' ordre trop court');
+          if (ex.type === 'grid'){
+            // le chemin annoncé dans explain doit mener au but
+            let x = ex.grid.sx, y = ex.grid.sy;
+            ex.explain.replace('Le chemin était : ','').trim().split(' ').forEach(d => {
+              const v = DIRS[d]; assert(v, 'flèche inconnue'); x+=v[0]; y+=v[1];
+            });
+            assert(x===ex.grid.gx && y===ex.grid.gy, sk.id + ' chemin corrigé faux');
+          }
+        }
+      }));
+    });
+  });
+
+  T('variation : ≥3 gabarits/formulations servis pour m_add10', () => {
+    const p = defaultProfile('dino','V',7);
+    const seen = new Set();
+    for (let i=0;i<40;i++){ seen.add(GEN.m_add10(2,'abstrait','stand',p).sig.split('|')[2]); }
+    assert(seen.size >= 3, 'seulement ' + seen.size + ' gabarits');
+  });
+
+  T('anti-répétition : signature non resservie dans la semaine', () => {
+    const p = defaultProfile('dino','A',7);
+    const sk = SKILL_BY_ID.m_add10;
+    const sigs = [];
+    for (let i=0;i<15;i++) sigs.push(Engine.makeExercise(p, sk).sig);
+    const dupes = sigs.filter((s,i)=>sigs.indexOf(s)!==i);
+    assert(dupes.length === 0, 'doublons : ' + dupes.join(','));
+  });
+
+  T('Leitner : réussite espacée J+1/J+3/J+7/J+14, échec = recul', () => {
+    EA.debug.setDayOffset(saveOffset);
+    const p = defaultProfile('dino','L',7);
+    Engine.recordAttempt(p,'m_add10',true,'abstrait','stand');
+    const st = p.skills.m_add10;
+    assert(st.box === 1 && daysBetween(todayKey(), st.due) === 1, 'boîte1→J+1 (' + st.due + ')');
+    EA.debug.setDayOffset(saveOffset+1);
+    assert(Engine.dueReviews(p).some(s=>s.id==='m_add10'), 'due à J+1');
+    Engine.recordAttempt(p,'m_add10',true,'concret','stand');
+    assert(st.box === 2 && daysBetween(todayKey(), st.due) === 3, 'boîte2→J+3');
+    Engine.recordAttempt(p,'m_add10',false,'image','stand');
+    assert(st.box === 1, 'échec → boîte précédente');
+  });
+
+  T('maîtrise 4c : 5/6 mais 1 seul jour OU 1 seule représentation = refusé', () => {
+    const p = defaultProfile('dino','M1',7);
+    EA.debug.setDayOffset(saveOffset);
+    for (let i=0;i<6;i++) Engine.recordAttempt(p,'m_add10', i>0, 'abstrait','stand'); // 5/6 même jour même rep
+    assert(!p.skills.m_add10.mastered, 'maîtrisé à tort (1 jour/1 rep)');
+    const q = defaultProfile('dino','M2',7);
+    for (let i=0;i<3;i++) Engine.recordAttempt(q,'m_add10', true, 'abstrait','stand');
+    EA.debug.setDayOffset(saveOffset+1);
+    for (let i=0;i<3;i++) Engine.recordAttempt(q,'m_add10', true, 'concret','marche');
+    assert(q.skills.m_add10.mastered, 'devrait être maîtrisé (6/6, 2 jours, 2 reps)');
+  });
+
+  T('test de transfert : contexte jamais vu, échec → « un seul contexte »', () => {
+    EA.debug.setDayOffset(saveOffset);
+    const p = defaultProfile('dino','T',7);
+    for (let i=0;i<4;i++) Engine.recordAttempt(p,'m_add10', true, i%2?'concret':'image','stand');
+    assert(Engine.nearMastery(p.skills.m_add10), 'devrait être proche de la maîtrise');
+    const ex = Engine.makeExercise(p, SKILL_BY_ID.m_add10, { transfer:true });
+    assert(ex.ctx !== 'stand', 'transfert devrait servir un contexte non vu (reçu ' + ex.ctx + ')');
+    Engine.recordAttempt(p,'m_add10', false, ex.rep, ex.ctx, true);
+    assert(p.skills.m_add10.singleCtx, 'drapeau singleCtx manquant');
+  });
+
+  T('difficulté adaptative : 3 réussites = +1 cran, 2 erreurs = −1', () => {
+    const p = defaultProfile('dino','D',7);
+    for (let i=0;i<3;i++) Engine.recordAttempt(p,'m_sous',true,'abstrait','stand');
+    assert(p.skills.m_sous.level === 2, 'montée attendue');
+    Engine.recordAttempt(p,'m_sous',false,'abstrait','stand');
+    Engine.recordAttempt(p,'m_sous',false,'abstrait','stand');
+    assert(p.skills.m_sous.level === 1, 'descente attendue');
+  });
+
+  T('mission : longueur, peak-end plus facile, ~30 % révisions si dues', () => {
+    EA.debug.setDayOffset(saveOffset);
+    const p = defaultProfile('dino','X',7);
+    // rendre 3 compétences "dues"
+    ['m_sous','m_tables','f_ortho'].forEach(id => Engine.recordAttempt(p, id, true, 'abstrait','stand'));
+    EA.debug.setDayOffset(saveOffset+2);
+    const m = Engine.buildMission(p, SKILL_BY_ID.m_add10);
+    assert(m.length === 6, 'longueur ' + m.length);
+    const revs = m.filter(ex => ex.skillId !== 'm_add10').length;
+    assert(revs >= 1 && revs <= 2, 'révisions=' + revs + ' (attendu 1-2 pour 30 % de 6)');
+    assert(m[0].skillId === 'm_add10' && m[5].skillId === 'm_add10', 'peak-end : 1er/dernier = nœud courant');
+  });
+
+  T('étoiles : 1★ terminé, 2★ ≥80 %, 3★ maîtrisé', () => {
+    const p = defaultProfile('dino','S',7);
+    Engine.missionStars(p,'m_add10',3,6); assert(p.stars.m_add10===1,'1★');
+    Engine.missionStars(p,'m_add10',6,6); assert(p.stars.m_add10===2,'2★');
+    p.skills.m_add10 = Object.assign(skillState(p,'m_add10'), { mastered:true });
+    Engine.missionStars(p,'m_add10',6,6); assert(p.stars.m_add10===3,'3★');
+  });
+
+  T('streak : jours consécutifs, bouclier protège 1 jour manqué', () => {
+    EA.debug.setDayOffset(saveOffset);
+    const p = defaultProfile('licorne','R',4);
+    Engine.touchStreak(p); assert(p.streak.count===1);
+    EA.debug.setDayOffset(saveOffset+1); Engine.touchStreak(p); assert(p.streak.count===2);
+    EA.debug.setDayOffset(saveOffset+3); Engine.touchStreak(p); // 1 jour manqué + bouclier initial
+    assert(p.streak.count===3, 'bouclier aurait dû protéger (count=' + p.streak.count + ')');
+    p.streak.shields = 0;
+    EA.debug.setDayOffset(saveOffset+6); Engine.touchStreak(p);
+    assert(p.streak.count===1, 'sans bouclier, la série repart à 1');
+  });
+
+  T('déblocage des nœuds : séquentiel par île', () => {
+    const p = defaultProfile('dino','N',7);
+    assert(Engine.nodeUnlocked(p, SKILL_BY_ID.m_add10), 'premier nœud ouvert');
+    assert(!Engine.nodeUnlocked(p, SKILL_BY_ID.m_add20), 'deuxième fermé');
+    p.stars.m_add10 = 1;
+    assert(Engine.nodeUnlocked(p, SKILL_BY_ID.m_add20), 'deuxième ouvert après 1★');
+  });
+
+  T('fiches imprimables : contenu généré, corrigé séparé, jamais identiques', () => {
+    S.profiles = [p1, p2]; S.setupDone = true;
+    $('parent-child-select').innerHTML = '<option value="dino" selected></option>';
+    $('print-child').innerHTML = '<option value="dino" selected></option>';
+    renderPrintSubjects();
+    $('print-subject').value = 'math'; $('print-count').value = '10';
+    const oldPrint = window.print; let printed = 0; window.print = () => printed++;
+    generateWorksheet();
+    const z1 = $('print-zone').innerHTML;
+    generateWorksheet();
+    const z2 = $('print-zone').innerHTML;
+    window.print = oldPrint;
+    assert(printed === 2, 'window.print non appelé');
+    assert(z1.includes('psheet') && z1.includes('Corrigé'), 'structure fiche/corrigé');
+    assert((z1.match(/class="pex"/g)||[]).length >= 20, 'exercices + corrigés manquants');
+    assert(z1 !== z2, 'deux fiches identiques !');
+  });
+
+  T('tracé : glyphes complets A-Z a-z 0-9, traits valides, boîte 100×100', () => {
+    const all = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ...'abcdefghijklmnopqrstuvwxyz', ...'0123456789'];
+    all.forEach(g => {
+      const strokes = TRACE_GLYPHS[g];
+      assert(Array.isArray(strokes) && strokes.length >= 1, 'glyphe manquant : ' + g);
+      strokes.forEach(s => {
+        assert(s.length >= 2, g + ' : trait trop court');
+        s.forEach(pt => assert(pt[0] >= 0 && pt[0] <= 100 && pt[1] >= 0 && pt[1] <= 100, g + ' : point hors boîte (' + pt + ')'));
+      });
+    });
+  });
+
+  T('tracé : le modèle se valide lui-même, un tracé faux est refusé', () => {
+    const all = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ...'abcdefghijklmnopqrstuvwxyz', ...'0123456789'];
+    all.forEach(g => TRACE_GLYPHS[g].forEach((s,i) => {
+      assert(validateStroke(s, s, 9).ok, g + ' trait ' + i + ' : le modèle devrait passer (tol fine)');
+      const shifted = s.map(pt => [Math.min(100, pt[0]+40), pt[1]]);
+      assert(!validateStroke(shifted, s, 9).ok, g + ' : tracé décalé accepté à tort');
+    }));
+    // sens inversé = refusé (départ au mauvais bout)
+    const A0 = TRACE_GLYPHS.A[0];
+    assert(!validateStroke(A0.slice().reverse(), A0, 15).ok, 'sens inversé accepté à tort');
+  });
+
+  T('tracé : générateurs (2 bandes, tolérances, lettres du prénom possibles)', () => {
+    ['t_maj','t_chiffres'].forEach(id => {
+      const ex = GEN[id](1, 'pointille', 'neutre', p1);
+      assert(ex.type === 'trace' && ex.strokes.length && ex.tol >= 14, id + ' : tolérance 3-5 ans');
+      assert(ex.canvasSize === 340, id + ' : grand canvas 3-5 ans');
+    });
+    ['t_min','t_chiffres2'].forEach(id => {
+      const ex = GEN[id](1, 'estompe', 'neutre', p2);
+      assert(ex.type === 'trace' && ex.tol <= 9 && ex.canvasSize === 260 && ex.faded, id + ' : réglages 6-8 ans');
+      assert(ex.guides, id + ' : lignes Seyès à l’écran pour les 6-8 ans');
+    });
+  });
+
+  T('boucle fiches : registre, validation → moteur + pièces + célébration', () => {
+    EA.debug.setDayOffset(saveOffset);
+    const p = defaultProfile('dino','F',7);
+    S.profiles = [p]; S.sheets = []; S.sheetSeq = 1;
+    const id1 = registerSheet(p, 'Fiche Maths', [
+      { skillId:'m_add10', rep:'papier' }, { skillId:'m_add10', rep:'papier' },
+      { skillId:'m_sous', rep:'papier' }, { skillId:'m_sous', rep:'papier' } ]);
+    assert(/^F\d{6}-1$/.test(id1), 'format identifiant : ' + id1);
+    const sheet = S.sheets.find(s => s.id === id1);
+    validateSheet(sheet, 'ok');
+    assert(sheet.status === 'ok', 'statut');
+    assert(p.coins === 10, 'pièces (+10) : ' + p.coins);
+    assert(p.pendingPaper && p.pendingPaper.coins === 10 && p.pendingPaper.sheets === 1, 'célébration en attente');
+    const st = p.skills.m_add10;
+    assert(st.attempts.length === 2 && st.attempts.every(a => a.ok && a.rep === 'papier'), 'tentatives papier enregistrées');
+    assert(st.box === 2, 'Leitner avancé par le papier (boîte ' + st.box + ')');
+    // « en partie » : une réussite sur deux, +5 pièces
+    const id2 = registerSheet(p, 'Fiche 2', [ { skillId:'m_tables', rep:'papier' }, { skillId:'m_tables', rep:'papier' } ]);
+    validateSheet(S.sheets.find(s => s.id === id2), 'mid');
+    const at = p.skills.m_tables.attempts;
+    assert(p.coins === 15 && at.filter(a=>a.ok).length === 1 && at.length === 2, 'validation partielle');
+    // le papier compte comme 2e représentation pour la maîtrise
+    const q = defaultProfile('dino','FM',7);
+    S.profiles = [q];
+    for (let i=0;i<3;i++) Engine.recordAttempt(q,'m_add10', true, 'abstrait','stand');
+    EA.debug.setDayOffset(saveOffset+1);
+    const id3 = registerSheet(q, 'Fiche', [1,2,3].map(()=>({ skillId:'m_add10', rep:'papier' })));
+    validateSheet(S.sheets.find(s => s.id === id3), 'ok');
+    assert(q.skills.m_add10.mastered, 'maîtrise atteinte via écran + papier (2 jours, 2 représentations)');
+  });
+
+  T('fiche écriture : lignes Seyès, modèle en début de ligne, registre tracé', () => {
+    EA.debug.setDayOffset(saveOffset);
+    const p = defaultProfile('licorne','Zoé',4);
+    S.profiles = [p]; S.sheets = [];
+    const oldPrint = window.print; let printed = 0; window.print = () => printed++;
+    generateWritingSheet(p, 8);
+    window.print = oldPrint;
+    const z = $('print-zone').innerHTML;
+    assert(printed === 1, 'window.print non appelé');
+    assert((z.match(/seyes-row/g)||[]).length >= 8, 'lignes Seyès manquantes');
+    assert(z.includes('seyes-model') && z.includes('seyes-ghost'), 'modèle + modèles estompés');
+    assert(z.includes('Z') || z.includes('O') || z.includes('É'), 'lettres du prénom attendues');
+    const sh = S.sheets[S.sheets.length-1];
+    assert(sh && sh.items.length === 8 && sh.items.every(it => it.skillId === 't_maj' || it.skillId === 't_chiffres'),
+      'registre : compétences de tracé');
+  });
+
+  T('sync : fusion sans perte entre deux appareils', () => {
+    EA.debug.setDayOffset(saveOffset);
+    // Appareil A : Nino a joué aux additions hier ; appareil B : soustractions aujourd'hui
+    const mk = (touched) => { const st = defaultState(); st.setupDone = true;
+      const p = defaultProfile('dino','Nino',7); p.touched = touched; st.profiles = [p]; return st; };
+    const A = mk(1000), B = mk(2000);
+    A.profiles[0].skills.m_add10 = Object.assign(skillState(A.profiles[0],'m_add10'),
+      { attempts:[{d:'2026-08-18',rep:'abstrait',ok:true}], box:1 });
+    A.profiles[0].coins = 30; A.profiles[0].stars.m_add10 = 2;
+    A.profiles[0].accessories.owned = ['couronne'];
+    B.profiles[0].skills.m_sous = Object.assign(skillState(B.profiles[0],'m_sous'),
+      { attempts:[{d:'2026-08-19',rep:'concret',ok:true}], box:1 });
+    B.profiles[0].coins = 12; B.profiles[0].stars.m_sous = 1;
+    B.profiles[0].accessories.owned = ['lunettes'];
+    const M = mergeStates(B, A); // local = B (plus récent), remote = A
+    const p = M.profiles[0];
+    assert(p.skills.m_add10 && p.skills.m_add10.attempts.length === 1, 'compétence de A perdue');
+    assert(p.skills.m_sous && p.skills.m_sous.attempts.length === 1, 'compétence de B perdue');
+    assert(p.coins === 30, 'pièces = max des deux (' + p.coins + ')');
+    assert(p.stars.m_add10 === 2 && p.stars.m_sous === 1, 'étoiles fusionnées');
+    assert(p.accessories.owned.includes('couronne') && p.accessories.owned.includes('lunettes'), 'accessoires = union');
+    assert(p.touched === 2000, 'horodatage = max');
+    // même compétence des deux côtés : la version la plus avancée gagne, la maîtrise n'est jamais perdue
+    const C = mk(3000), D = mk(4000);
+    C.profiles[0].skills.m_add10 = Object.assign(skillState(C.profiles[0],'m_add10'),
+      { attempts:[{d:'2026-08-19',rep:'abstrait',ok:true},{d:'2026-08-19',rep:'concret',ok:true}], mastered:true });
+    D.profiles[0].skills.m_add10 = Object.assign(skillState(D.profiles[0],'m_add10'),
+      { attempts:[{d:'2026-08-18',rep:'abstrait',ok:false}] });
+    const M2 = mergeStates(D, C).profiles[0];
+    assert(M2.skills.m_add10.attempts.length === 2 && M2.skills.m_add10.mastered, 'version avancée + maîtrise conservées');
+    // fiches : union par identifiant, le statut validé l'emporte sur « pending »
+    const E = mk(1), F = mk(2);
+    E.sheets = [{id:'F1',child:'dino',title:'x',date:'2026-08-19',items:[],status:'pending'}];
+    F.sheets = [{id:'F1',child:'dino',title:'x',date:'2026-08-19',items:[],status:'ok',validatedAt:'2026-08-19'},
+                {id:'F2',child:'dino',title:'y',date:'2026-08-19',items:[],status:'pending'}];
+    const MS = mergeStates(E, F);
+    assert(MS.sheets.length === 2 && MS.sheets.find(s=>s.id==='F1').status === 'ok', 'fusion des fiches');
+    // distant vide ou corrompu : l'état local est intact
+    assert(mergeStates(E, null) === E && mergeStates(E, {bidule:1}) === E, 'distant invalide ignoré');
+  });
+
+  T('sauvegarde : sérialisation → rechargement intact', () => {
+    const snap = JSON.stringify(S);
+    Store.set('__t_save__', snap);
+    const back = JSON.parse(Store.get('__t_save__'));
+    assert(back.profiles.length === S.profiles.length, 'profils perdus');
+  });
+
+  // restaure l'état réel
+  S = JSON.parse(saveState); EA.debug.setDayOffset(saveOffset); save();
+  return R;
+};
+</script>
+</body>
+</html>
