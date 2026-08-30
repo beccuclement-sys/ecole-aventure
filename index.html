@@ -171,9 +171,31 @@ body[data-theme="dino"] .island{background:linear-gradient(135deg,#ffffff,#eef8e
   transform:translateX(-50%);text-align:center;line-height:1.15;opacity:.75;display:none}
 .pathitem{display:flex;flex-direction:column;align-items:center;width:88px;margin-bottom:26px;position:relative}
 .pathitem .plabel{font-size:14px;font-weight:700;text-align:center;line-height:1.1;margin-top:16px;opacity:.75;min-height:30px}
-.pathlink{font-size:22px;opacity:.35;margin-bottom:26px}
+.pathlink{font-size:20px;opacity:.45;margin-bottom:26px}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
 .daily{border:3px dashed var(--accent);background:var(--card);color:var(--ink)}
+
+/* ── habillage « carte du monde » : chemin sinueux + paysages ── */
+.path{position:relative;z-index:1}
+.island h3{position:relative;z-index:1}
+.path .pathitem:nth-child(4n+3){transform:translateY(24px)}
+.path .pathlink:nth-child(4n+2){transform:rotate(16deg)}
+.path .pathlink:nth-child(4n){transform:rotate(-16deg)}
+.island .decor{position:absolute;pointer-events:none;opacity:.16;z-index:0;line-height:1}
+body[data-theme="licorne"] .island[data-sub="math"]{background:linear-gradient(160deg,#fff6fb,#ffe6f2 55%,#e8f4ff)}
+body[data-theme="licorne"] .island[data-sub="fr"]{background:linear-gradient(160deg,#fdf7ff,#f3e6ff 55%,#ffeef6)}
+body[data-theme="licorne"] .island[data-sub="en"]{background:linear-gradient(160deg,#f2fcff,#dff4fb 55%,#eafcf4)}
+body[data-theme="licorne"] .island[data-sub="logique"]{background:linear-gradient(160deg,#f6f3ff,#e9e2fc 55%,#fceffc)}
+body[data-theme="licorne"] .island[data-sub="argent"]{background:linear-gradient(160deg,#fffdf2,#fff3d1 55%,#ffeef6)}
+body[data-theme="dino"] .island[data-sub="math"]{background:linear-gradient(160deg,#f4faef,#e3f2d8 55%,#f4ecdd)}
+body[data-theme="dino"] .island[data-sub="fr"]{background:linear-gradient(160deg,#f0faf1,#d9f0dc 55%,#eaf7e4)}
+body[data-theme="dino"] .island[data-sub="en"]{background:linear-gradient(160deg,#effaf9,#d8f0ee 55%,#f3f7dd)}
+body[data-theme="dino"] .island[data-sub="logique"]{background:linear-gradient(160deg,#fbf3ec,#f5e0d2 55%,#ffe9df)}
+body[data-theme="dino"] .island[data-sub="argent"]{background:linear-gradient(160deg,#fbf8ec,#f4ecc8 55%,#eaf3da)}
+
+/* mascotte de mission : bondit à chaque bonne réponse */
+@keyframes hop{0%{transform:translateX(-50%)}35%{transform:translateX(-50%) translateY(-20px) rotate(-10deg) scale(1.15)}70%{transform:translateX(-50%) translateY(2px) scale(1.05)}100%{transform:translateX(-50%)}}
+.mbar-mascot.hop{animation:hop .6s ease}
 
 /* ══════════ MISSION ══════════ */
 #scr-mission .wrap{max-width:720px}
@@ -268,6 +290,7 @@ body[data-theme="dino"] .overlay.victory{background:linear-gradient(160deg,rgba(
 .stat-pill{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:999px;padding:6px 14px;font-size:19px;font-weight:700;margin:3px}
 .skill-line{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid var(--soft);font-size:20px}
 .skill-line .tag{font-size:15px;border-radius:999px;padding:3px 10px;font-weight:800;color:#fff}
+.skill-reset{background:var(--soft);border-radius:12px;width:40px;height:40px;font-size:20px;color:var(--ink)}
 .tag.ok{background:var(--good)}.tag.encours{background:var(--accent2)}.tag.fragile{background:#d98b3f}.tag.uni{background:#b05fc9}
 .parent-grid{display:grid;grid-template-columns:1fr;gap:14px}
 @media(min-width:680px){.parent-grid{grid-template-columns:1fr 1fr}}
@@ -356,6 +379,8 @@ select,input[type=text],input[type=number]{
       <label class="plabel">Âge</label>
       <select id="setup-age-dino"></select>
       <button class="big-btn" id="btn-setup-done" style="margin-top:22px;width:100%">C'est parti ! 🚀</button>
+      <label class="plabel" style="margin-top:16px">☁️ Adresse de synchronisation (pré-remplie)</label>
+      <input type="text" id="setup-sync-url" autocomplete="off" autocapitalize="off" style="font-size:16px">
       <button class="big-btn ghost" id="btn-setup-sync" style="margin-top:10px;width:100%;font-size:19px;min-height:56px">
         ☁️ Déjà installé ailleurs ? Récupérer la progression…</button>
       <p class="small muted center" id="setup-sync-status" style="margin-top:6px"></p>
@@ -652,6 +677,42 @@ function load(){
   if (!S || !S.v) S = defaultState();
   migrate(S);
 }
+/* Répare un profil « élagué » : Firebase supprime au stockage les listes
+   vides et les valeurs nulles — on restaure tous les champs attendus pour
+   que le reste du code puisse compter dessus. */
+function normalizeProfile(p){
+  p.accessories = p.accessories || {};
+  p.accessories.owned = p.accessories.owned || [];
+  if (!('worn' in p.accessories)) p.accessories.worn = null;
+  p.skills = p.skills || {};
+  p.stars = p.stars || {};
+  p.streak = p.streak || { count:0, lastDay:null, shields:1 };
+  if (!('lastDay' in p.streak)) p.streak.lastDay = null;
+  if (p.streak.count == null) p.streak.count = 0;
+  if (p.streak.shields == null) p.streak.shields = 0;
+  p.settings = p.settings || {};
+  p.settings.subjectsOff = p.settings.subjectsOff || [];
+  p.settings.levelOverride = p.settings.levelOverride || {};
+  if (!('missionLen' in p.settings)) p.settings.missionLen = 6;
+  Object.keys(p.skills).forEach(id => {
+    const st = p.skills[id];
+    st.attempts = st.attempts || [];
+    st.seenCtx = st.seenCtx || [];
+    st.recent = st.recent || [];
+    if (st.box == null) st.box = 0;
+    if (st.level == null) st.level = 1;
+    if (st.upStreak == null) st.upStreak = 0;
+    if (st.downErr == null) st.downErr = 0;
+    if (st.mt == null) st.mt = 0;
+  });
+  if (!('pendingPaper' in p)) p.pendingPaper = null;
+  if (!('touched' in p)) p.touched = 0;
+  if (p.coins == null) p.coins = 0;
+  if (p.evoSeen == null) p.evoSeen = 0;
+  if (p.missionsToday == null) p.missionsToday = 0;
+  return p;
+}
+
 /* Migration douce : complète les champs ajoutés après coup (fiches, tracé)
    sans jamais toucher aux données existantes. */
 function migrate(s){
@@ -662,10 +723,8 @@ function migrate(s){
   // (une chaîne vide '' = désactivée volontairement par le parent)
   if (s.sync.url === undefined || s.sync.url === null) s.sync.url = defaultSyncUrl();
   if (!s.ota) s.ota = { folderId:'', apiKey:'' };// mises à jour automatiques (clé partagée par sync)
-  (s.profiles||[]).forEach(p => {
-    if (!('pendingPaper' in p)) p.pendingPaper = null; // récompense fiche en attente de célébration
-    if (!('touched' in p)) p.touched = 0;              // horodatage d'activité (fusion de sync)
-  });
+  (s.profiles||[]).forEach(normalizeProfile);
+  (s.sheets||[]).forEach(sh => { sh.items = sh.items || []; }); // Firebase élague aussi les listes vides ici
   return s;
 }
 EA.save = save; EA.state = () => S;
@@ -797,6 +856,7 @@ const THEMES = {
     },
     cheer: ["Tu brilles comme une étoile filante !","Hiii ! Quelle belle aventure !","Le château des nuages t'applaudit !"],
     ctxMoji: '🦄', victoryMoji: '🌈', confetti: ['🌈','⭐','💖','🦄','✨'],
+    step: '✨', scenery: { math:['🌈','☁️'], fr:['🌸','🌳'], en:['🐚','🌊'], logique:['🏰','⭐'], argent:['💎','🎪'] },
   },
   dino: {
     label: 'Dinosaures', pmoji: '🦕',
@@ -811,6 +871,7 @@ const THEMES = {
     },
     cheer: ["GRRRAO ! Quel explorateur !","Le volcan gronde de joie !","Tu creuses, tu creuses, et tu trouves !"],
     ctxMoji: '🦕', victoryMoji: '🌋', confetti: ['🌋','⭐','🦖','🦴','✨'],
+    step: '🐾', scenery: { math:['🦴','⛰️'], fr:['🌴','🍃'], en:['🏝️','🌊'], logique:['🌋','🔥'], argent:['💎','🛖'] },
   },
 };
 EA.THEMES = THEMES;
@@ -856,7 +917,7 @@ const ERROR_OK = [
      accessoires = union ; le reste suit le profil le plus récemment actif.
    ═════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = '3.4.0';
+const APP_VERSION = '3.5.0';
 
 /* Adresse de synchronisation familiale par défaut, gravée au build
    (encodée pour ne pas traîner en clair dans le code source public ;
@@ -881,20 +942,32 @@ function mergeProfiles(a, b){
   const [fresh, old] = (a.touched || 0) >= (b.touched || 0) ? [a, b] : [b, a];
   const p = JSON.parse(JSON.stringify(fresh));
   // Compétences : ne jamais perdre l'avancement fait sur l'autre appareil.
+  // Arbitre principal : l'horodatage de modification `mt` (une réinitialisation
+  // parentale récente l'emporte ainsi sur une progression plus ancienne) ;
+  // repli : date de dernière tentative puis nombre de tentatives.
   Object.keys(old.skills || {}).forEach(id => {
     const so = old.skills[id], sf = p.skills[id];
     if (!sf) { p.skills[id] = JSON.parse(JSON.stringify(so)); return; }
-    const lastO = so.attempts.length ? so.attempts[so.attempts.length - 1].d : '';
-    const lastF = sf.attempts.length ? sf.attempts[sf.attempts.length - 1].d : '';
-    // version la plus avancée : dernière activité la plus récente, puis nb de tentatives
-    if (lastO > lastF || (lastO === lastF && so.attempts.length > sf.attempts.length)){
+    let takeOld;
+    if ((so.mt || 0) !== (sf.mt || 0)) takeOld = (so.mt || 0) > (sf.mt || 0);
+    else {
+      const lastO = so.attempts.length ? so.attempts[so.attempts.length - 1].d : '';
+      const lastF = sf.attempts.length ? sf.attempts[sf.attempts.length - 1].d : '';
+      takeOld = lastO > lastF || (lastO === lastF && so.attempts.length > sf.attempts.length);
+    }
+    if (takeOld){
       p.skills[id] = JSON.parse(JSON.stringify(so));
-      p.skills[id].mastered = p.skills[id].mastered || sf.mastered;
-    } else {
+      if (!so.resetAt) p.skills[id].mastered = p.skills[id].mastered || sf.mastered;
+    } else if (!sf.resetAt){
       sf.mastered = sf.mastered || so.mastered;
     }
   });
-  Object.keys(old.stars || {}).forEach(k => { p.stars[k] = Math.max(p.stars[k] || 0, old.stars[k] || 0); });
+  Object.keys(old.stars || {}).forEach(k => {
+    const sk = p.skills[k];
+    // une compétence fraîchement réinitialisée garde ses étoiles à zéro
+    if (sk && sk.resetAt && (sk.resetAt >= ((old.skills && old.skills[k] && old.skills[k].mt) || 0))) return;
+    p.stars[k] = Math.max(p.stars[k] || 0, old.stars[k] || 0);
+  });
   p.accessories.owned = [...new Set([...(p.accessories.owned || []), ...((old.accessories && old.accessories.owned) || [])])];
   p.coins = Math.max(p.coins || 0, old.coins || 0);
   p.evoSeen = Math.max(p.evoSeen || 0, old.evoSeen || 0);
@@ -912,9 +985,13 @@ function mergeStates(local, remote){
   out.sheetSeq = Math.max(local.sheetSeq || 1, remote.sheetSeq || 1);
   const ids = [...new Set([...(local.profiles || []).map(p => p.id), ...(remote.profiles || []).map(p => p.id)])];
   out.profiles = ids.map(id => {
+    // normalisation systématique : les données revenant de Firebase sont
+    // « élaguées » (listes vides et null supprimés au stockage)
     const a = (local.profiles || []).find(p => p.id === id);
     const b = (remote.profiles || []).find(p => p.id === id);
-    return (a && b) ? mergeProfiles(a, b) : JSON.parse(JSON.stringify(a || b));
+    const an = a && normalizeProfile(JSON.parse(JSON.stringify(a)));
+    const bn = b && normalizeProfile(JSON.parse(JSON.stringify(b)));
+    return (an && bn) ? mergeProfiles(an, bn) : (an || bn);
   });
   const byId = new Map();
   [...(local.sheets || []), ...(remote.sheets || [])].forEach(sh => {
@@ -1405,7 +1482,8 @@ function ctxStory(ctx, p, kind){ // kind: 'add'|'sub'
   return c[kind];
 }
 function fillStory(tpl, A, B, o, name){
-  return tpl.replace(/\{A\}/g,A).replace(/\{B\}/g,B).replace(/\{O\}/g,o.nom).replace(/\{N\}/g,name);
+  return tpl.replace(/\{A\}/g,A).replace(/\{B\}/g,B).replace(/\{O\}/g,o.nom).replace(/\{N\}/g,name)
+            .replace(/ de ([aeéèêiouy])/gi, ' d’$1'); // élision : « de ananas » → « d'ananas »
 }
 
 /* ---------- Aides visuelles (concret → imagé → abstrait) ---------- */
@@ -1414,11 +1492,16 @@ function mojiGroup(moji, n){
   for (let i=0;i<n;i++) out += moji + (i%5===4 ? '<br>' : '');
   return '<div class="vgroup">' + (n>0 ? out : '∅') + '</div>';
 }
-function barGroup(n, color){
+function barGroup(n, color, showLabel){
+  // showLabel : n'afficher le nombre sous les barres QUE si le compter
+  // n'est pas l'objet de la question (sinon on donne la réponse !)
   let segs = '';
   for (let i=0;i<n;i++) segs += '<div class="bar-seg"' + (color?' style="background:'+color+'"':'') + '></div>';
-  return '<div class="vgroup"><div class="bars">' + segs + '</div><div style="font-size:22px;font-weight:800">' + n + '</div></div>';
+  return '<div class="vgroup"><div class="bars">' + segs + '</div>' +
+    (showLabel === false ? '' : '<div style="font-size:22px;font-weight:800">' + n + '</div>') + '</div>';
 }
+/* élision française : « de ananas » → « d'ananas » */
+function deElide(nom){ return /^[aeéèêiouy]/i.test(nom) ? 'd’' + nom : 'de ' + nom; }
 function numChoices(correct, distract){ // fabrique 4 choix mélangés, distracteurs plausibles
   const set = new Set([correct]);
   const opts = [correct];
@@ -1562,9 +1645,10 @@ function genCount(max){
       if (!alts.includes(n)) alts[0] = n;
       choices = shuffle(alts).map(v => ({ html: mojiGroup(o.moji, v), ok: v===n }));
     } else {
-      consigne = tpl==='egal' ? `Compte bien : combien de ${o.nom} ?` : `Combien y a-t-il de ${o.nom} ?`;
+      consigne = tpl==='egal' ? `Compte bien : combien ${deElide(o.nom)} ?` : `Combien y a-t-il ${deElide(o.nom)} ?`;
       speech = { text: consigne, lang:'fr' };
-      visual = qtyVisual(rep === 'abstrait' ? 'concret' : rep, o.moji, n); // compter exige de voir la quantité
+      // compter exige de voir la quantité — et JAMAIS le nombre écrit à côté !
+      visual = (rep === 'image') ? barGroup(n, null, false) : mojiGroup(o.moji, n);
       choices = numChoices(n, [n+1, n-1, n+2]);
     }
     return { type:'qcm', consigne, speech, visual, choices, big: tpl==='trouve',
@@ -1584,7 +1668,7 @@ GEN.m_comparer = function(level, rep, ctx, p){
   const more = pick([true,false]);
   const consigne = more ? 'Touche le groupe qui en a le PLUS !' : 'Touche le groupe qui en a le MOINS !';
   const win = more ? Math.max(a,b) : Math.min(a,b);
-  const mk = v => rep==='image' ? barGroup(v, v===a?'var(--accent)':'var(--accent2)') :
+  const mk = v => rep==='image' ? barGroup(v, v===a?'var(--accent)':'var(--accent2)', false) :
                rep==='abstrait' && level===3 ? '<div class="vgroup" style="font-size:52px;font-weight:800">'+v+'</div>' :
                mojiGroup(v===a?o1.moji:o2.moji, v);
   return { type:'qcm', consigne, speech:{text:consigne,lang:'fr'}, visual:'',
@@ -1621,10 +1705,14 @@ GEN.f_prenom = function(level, rep, ctx, p){
     [arr[i],arr[j]] = [arr[j],arr[i]];
     const mix = arr.join('');
     if (mix.toLowerCase() !== name.toLowerCase()) distract.add(mix);
-    distract.add(pick('BCDLMRST'.split('')) + name.slice(1).toLowerCase());
+    // jamais la même première lettre que le prénom (sinon on recrée le prénom !)
+    const firsts = 'BCDLMRST'.split('').filter(c => c.toLowerCase() !== name[0].toLowerCase());
+    distract.add(pick(firsts) + name.slice(1).toLowerCase());
   }
   shuffle(pool).slice(0,3).forEach(n => distract.add(n));
-  const opts = shuffle([name, ...shuffle([...distract]).slice(0, level===1?2:3)]);
+  // garde-fou : aucun distracteur ne doit être identique au prénom
+  const clean = [...distract].filter(d => d.toLowerCase() !== name.toLowerCase());
+  const opts = shuffle([name, ...shuffle(clean).slice(0, level===1?2:3)]);
   const consigne = 'Touche TON prénom !';
   const style = rep==='image' ? 'style="font-family:serif"' : ''; // variation de police = autre représentation
   return { type:'qcm', consigne, speech:{text:`Touche ton prénom, ${name} !`,lang:'fr'}, visual:'',
@@ -2394,6 +2482,7 @@ const Engine = EA.Engine = {
 
   recordAttempt(p, skillId, ok, rep, ctx, transfer){
     const st = skillState(p, skillId);
+    st.mt = now(); // horodatage de modification : sert d'arbitre à la fusion multi-appareils
     st.attempts.push({ d: todayKey(), rep, ok, ctx, transfer: !!transfer });
     if (st.attempts.length > 60) st.attempts.shift();
     if (!st.seenCtx.includes(ctx)) st.seenCtx.push(ctx);
@@ -2626,7 +2715,10 @@ function renderMap(){
     const chain = islands[sub];
     const isl = th.islands[sub];
     const totStars = chain.reduce((s,sk)=>s+(P.stars[sk.id]||0),0);
-    const div = el(`<div class="island">
+    const scenery = (th.scenery && th.scenery[sub]) || [];
+    const div = el(`<div class="island" data-sub="${sub}">
+      ${scenery[0] ? `<span class="decor" style="right:-12px;top:0;font-size:110px">${scenery[0]}</span>` : ''}
+      ${scenery[1] ? `<span class="decor" style="left:-8px;bottom:-16px;font-size:78px">${scenery[1]}</span>` : ''}
       <h3><span class="imoji">${isl.moji}</span> ${esc(isl.name)}
       <span class="island-progress">⭐ ${totStars}/${chain.length*3}</span></h3>
       <div class="path"></div></div>`);
@@ -2645,7 +2737,7 @@ function renderMap(){
         <div class="plabel">${esc(sk.name)}</div></div>`);
       if (unlocked) item.querySelector('.node').addEventListener('click', () => startMission(sk));
       path.appendChild(item);
-      if (i < chain.length-1) path.appendChild(el('<div class="pathlink">➜</div>'));
+      if (i < chain.length-1) path.appendChild(el(`<div class="pathlink">${th.step || '➜'}</div>`));
     });
     world.appendChild(div);
   }
@@ -2885,6 +2977,8 @@ function renderTrace(ex, zone){
     if (v.ok){
       doneStrokes.push(cur); strokeIdx++; strokeFails = 0; userPts = [];
       Jingle.good();
+      const m = $('mbar-mascot');
+      if (m){ m.classList.remove('hop'); void m.offsetWidth; m.classList.add('hop'); }
       if (strokeIdx >= ex.strokes.length){
         finished = true;
         const success = fails <= 1; // 0-1 raté au total = réussi (bienveillance calibrée petits doigts)
@@ -2940,6 +3034,9 @@ function answer(ok, btn, ex, replayFn){
   if (ok){
     if (btn) btn.classList.add('correct');
     Jingle.good();
+    // la mascotte bondit de joie sur la barre de progression
+    const m = $('mbar-mascot');
+    if (m){ m.classList.remove('hop'); void m.offsetWidth; m.classList.add('hop'); }
     const isRetry = Mission.tries > 0;
     fb.className = 'feedback';
     fb.textContent = isRetry ? "Tu t'es accroché·e, bravo ! 💪" : pick(PRAISE);
@@ -3202,13 +3299,29 @@ function renderDashboard(){
     const tag = { ok:['ok','Maîtrisée ✓'], encours:['encours','En cours'], fragile:['fragile','Fragile'], uni:['uni','1 seul contexte'], nonvu:['', '—'] }[stt];
     const st = p.skills[sk.id];
     const stars = p.stars[sk.id] || 0;
+    const started = (st && st.attempts.length) || stars > 0;
     html += `<div class="skill-line"><span class="grow">${esc(sk.name)} <span class="muted small">(${SUBJECTS[sk.subject].label})</span></span>
       <span>${'⭐'.repeat(stars)}</span>
       ${tag[0] ? `<span class="tag ${tag[0]}">${tag[1]}</span>` : `<span class="muted small">pas encore vue</span>`}
-      ${st ? `<span class="muted small">niv.${st.level} · boîte ${st.box}</span>` : ''}</div>`;
+      ${st ? `<span class="muted small">niv.${st.level} · boîte ${st.box}</span>` : ''}
+      ${started ? `<button class="skill-reset" data-skill="${sk.id}" title="Réinitialiser cette mission">↺</button>` : ''}</div>`;
   });
   html += '</div>';
   box.innerHTML = html;
+  // réinitialisation d'une mission : étoiles + progression de la compétence à zéro,
+  // avec un « tombstone » horodaté pour que la remise à zéro gagne la fusion multi-appareils
+  box.querySelectorAll('.skill-reset').forEach(btn => btn.onclick = () => {
+    const sk = SKILL_BY_ID[btn.dataset.skill];
+    if (!confirm(`Réinitialiser « ${sk.name} » pour ${p.name} ?\nÉtoiles et progression de cette mission repartiront de zéro.`)) return;
+    const st = skillState(p, sk.id);
+    Object.assign(st, { box:0, due: todayKey(), level:1, upStreak:0, downErr:0,
+      attempts:[], mastered:false, singleCtx:false, seenCtx:[], recent:[], lastTpl:null,
+      mt: now(), resetAt: now() });
+    p.stars[sk.id] = 0;
+    p.touched = now();
+    save(); syncNow('reset');
+    renderDashboard();
+  });
 }
 
 /* ---------- Réglages ---------- */
@@ -3496,13 +3609,31 @@ function generateWorksheet(){
    ═════════════════════════════════════════════════════════════ */
 
 /* ---------- Premier lancement : création des deux profils ---------- */
+/* Profils familiaux par défaut : prénoms + années de naissance gravés.
+   L'âge est calculé automatiquement (et suivra les années !) —
+   modifiable ici ou dans l'espace parents. */
+const FAMILY_DEFAULTS = {
+  licorne: { name: 'Amicie', birthYear: 2023 },
+  dino:    { name: 'Basile', birthYear: 2021 },
+};
+function defaultAge(theme){
+  const y = new Date(now()).getFullYear() - FAMILY_DEFAULTS[theme].birthYear;
+  return Math.max(3, Math.min(8, y));
+}
 function renderSetup(){
   // en mode page claude.ai, save.json a déjà été consulté avant cet écran :
-  // le bouton de récupération Firebase n'a pas de sens ici
-  if (MODE_ARTIFACT) $('btn-setup-sync').style.display = 'none';
-  ['setup-age-licorne','setup-age-dino'].forEach(id => {
+  // la récupération Firebase n'a pas de sens ici
+  if (MODE_ARTIFACT){
+    $('btn-setup-sync').style.display = 'none';
+    $('setup-sync-url').style.display = 'none';
+  } else {
+    $('setup-sync-url').value = (S.sync && S.sync.url) || defaultSyncUrl();
+  }
+  $('setup-name-licorne').value = $('setup-name-licorne').value || FAMILY_DEFAULTS.licorne.name;
+  $('setup-name-dino').value = $('setup-name-dino').value || FAMILY_DEFAULTS.dino.name;
+  [['setup-age-licorne','licorne'],['setup-age-dino','dino']].forEach(([id, theme]) => {
     const sel = $(id); sel.innerHTML = '';
-    for (let a=3;a<=8;a++) sel.appendChild(el(`<option value="${a}" ${a===4?'selected':''}>${a} ans</option>`));
+    for (let a=3;a<=8;a++) sel.appendChild(el(`<option value="${a}" ${a===defaultAge(theme)?'selected':''}>${a} ans</option>`));
   });
   showScreen('scr-setup');
 }
@@ -3523,7 +3654,7 @@ function finishSetup(){
 function wire(){
   $('btn-setup-done').addEventListener('click', finishSetup);
   $('btn-setup-sync').addEventListener('click', async () => {
-    const url = prompt('Collez l’adresse de synchronisation (URL Firebase se terminant par .json) :');
+    const url = $('setup-sync-url').value;
     if (!url) return;
     if (!validSyncUrl(url.trim())){
       $('setup-sync-status').textContent = 'Adresse invalide : elle doit commencer par https:// et finir par .json';
@@ -3892,6 +4023,80 @@ EA.runTests = function(){
     const sh = S.sheets[S.sheets.length-1];
     assert(sh && sh.items.length === 8 && sh.items.every(it => it.skillId === 't_maj' || it.skillId === 't_chiffres'),
       'registre : compétences de tracé');
+  });
+
+  T('sync : données « élaguées » par Firebase (champs vides supprimés) fusionnées sans planter', () => {
+    // Firebase supprime au stockage les null, listes et objets vides :
+    // un profil neuf revient sans accessories/skills/stars/settings.subjectsOff…
+    const pruned = { v:1, setupDone:true, sheetSeq:1, profiles:[
+      { id:'dino', theme:'dino', name:'Nino', age:7, coins:0, touched:500,
+        streak:{ count:0, shields:1 } }, // pas d'accessories, skills, stars, settings, pendingPaper…
+      { id:'licorne', theme:'licorne', name:'Zoé', age:4, coins:3, touched:400,
+        skills:{ m_compte10:{ box:1, due:'2026-08-24', level:1 } } }, // compétence sans attempts/seenCtx/recent
+    ]};
+    const local = defaultState(); local.setupDone = true;
+    local.profiles = [defaultProfile('dino','Nino',7)];
+    local.profiles[0].coins = 12; local.profiles[0].touched = 1000;
+    const M = migrate(mergeStates(local, pruned));
+    assert(M.profiles.length === 2, 'deux profils attendus');
+    const d = M.profiles.find(p=>p.id==='dino'), z = M.profiles.find(p=>p.id==='licorne');
+    assert(d.coins === 12 && Array.isArray(d.accessories.owned) && d.settings.subjectsOff, 'dino réparé + fusionné');
+    assert(Array.isArray(z.skills.m_compte10.attempts) && Array.isArray(z.stars ? [] : null) !== null, 'compétence de Zoé réparée');
+    // et les fonctions du moteur passent dessus sans planter
+    Engine.activeSkills(z); Engine.dueReviews(z); Engine.evoStage(z);
+    Engine.recordAttempt(z, 'm_compte10', true, 'concret', 'univers');
+    assert(z.skills.m_compte10.attempts.length === 1, 'tentative enregistrée après réparation');
+  });
+
+  T('prénom : jamais deux bonnes réponses, jamais de doublon', () => {
+    ['Basile','Amicie','Léo','Tom'].forEach(name => {
+      const p = defaultProfile('dino', name, 5);
+      for (let i=0;i<80;i++){
+        const ex = GEN.f_prenom(rndInt(1,3), pick(['concret','image']), 'neutre', p);
+        const texts = ex.choices.map(c => c.html.replace(/<[^>]+>/g,'').toLowerCase());
+        assert(ex.choices.filter(c=>c.ok).length === 1, name + ' : pas exactement 1 bonne réponse');
+        assert(new Set(texts).size === texts.length, name + ' : doublon dans les choix (' + texts.join(',') + ')');
+        assert(texts.filter(t => t === name.toLowerCase()).length === 1, name + ' : le prénom apparaît ' + texts.filter(t=>t===name.toLowerCase()).length + ' fois');
+      }
+    });
+  });
+
+  T('compter : la représentation en barres ne révèle jamais le nombre', () => {
+    const p = defaultProfile('dino','X',5);
+    for (let i=0;i<60;i++){
+      const ex = GEN.m_compte10(rndInt(1,3), 'image', pick(['univers','neutre']), p);
+      if (ex.visual && ex.visual.includes('bar-seg')){
+        assert(!/font-weight:800">\d/.test(ex.visual), 'le nombre est affiché sous les barres ! ' + ex.sig);
+      }
+    }
+    // comparer : pareil en mode imagé
+    for (let i=0;i<40;i++){
+      const ex = GEN.m_comparer(2, 'image', 'neutre', p);
+      ex.choices.forEach(c => assert(!/font-weight:800">\d/.test(c.html), 'comparaison : nombre visible sous les barres'));
+    }
+  });
+
+  T('réinitialisation : la remise à zéro gagne la fusion contre une progression plus ancienne', () => {
+    EA.debug.setDayOffset(saveOffset);
+    const mkS = (p) => { const st = defaultState(); st.setupDone = true; st.profiles=[p]; return st; };
+    // Appareil distant : progression ancienne (mt bas) ; local : reset récent
+    const remote = defaultProfile('dino','Nino',7);
+    remote.skills.m_add10 = Object.assign(skillState(remote,'m_add10'),
+      { attempts:[{d:'2026-08-20',rep:'abstrait',ok:true}], box:3, mastered:true, mt: 1000 });
+    remote.stars.m_add10 = 3; remote.touched = 1000;
+    const local = defaultProfile('dino','Nino',7);
+    local.skills.m_add10 = Object.assign(skillState(local,'m_add10'),
+      { attempts:[], box:0, mastered:false, mt: 999999, resetAt: 999999 });
+    local.stars.m_add10 = 0; local.touched = 999999;
+    const M = mergeStates(mkS(local), mkS(remote)).profiles[0];
+    assert(M.skills.m_add10.attempts.length === 0 && !M.skills.m_add10.mastered, 'le reset devrait gagner');
+    assert((M.stars.m_add10||0) === 0, 'les étoiles devraient rester à zéro (reçu ' + M.stars.m_add10 + ')');
+    // et une progression POSTÉRIEURE au reset reprend le dessus
+    const remote2 = JSON.parse(JSON.stringify(remote));
+    remote2.skills.m_add10.mt = 2000000; remote2.skills.m_add10.attempts = [{d:'2026-08-25',rep:'concret',ok:true}];
+    remote2.skills.m_add10.mastered = false; remote2.touched = 2000000;
+    const M2 = mergeStates(mkS(local), mkS(remote2)).profiles[0];
+    assert(M2.skills.m_add10.attempts.length === 1, 'une progression plus récente que le reset doit gagner');
   });
 
   T('sync : fusion sans perte entre deux appareils', () => {
