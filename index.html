@@ -175,6 +175,51 @@ body[data-theme="dino"] .island{background:linear-gradient(135deg,#ffffff,#eef8e
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
 .daily{border:3px dashed var(--accent);background:var(--card);color:var(--ink)}
 
+/* ══════════ CARTE D'UNIVERS (niveau 1 : les lieux) ══════════ */
+.worldmap{position:relative;border-radius:32px;padding:20px 14px 26px;overflow:hidden;
+  display:grid;grid-template-columns:1fr 1fr;gap:20px 14px;}
+@media(min-width:640px){.worldmap{grid-template-columns:1fr 1fr 1fr}}
+body[data-theme="licorne"] .worldmap{background:linear-gradient(160deg,#eadcff,#ffe6f2 45%,#daf6f7)}
+body[data-theme="dino"] .worldmap{background:linear-gradient(160deg,#d9efdd,#e7f5e7 45%,#efe7cf)}
+.worldmap .mapdecor{position:absolute;font-size:120px;opacity:.18;pointer-events:none;line-height:1}
+.lieu{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;
+  background:rgba(255,255,255,.82);border-radius:26px;padding:16px 10px 14px;
+  box-shadow:0 8px 20px rgba(60,40,120,.14);transition:transform .15s;min-height:150px;justify-content:center}
+.lieu:active{transform:scale(.95)}
+.lieu .lmoji{font-size:60px;line-height:1;filter:drop-shadow(0 4px 5px rgba(0,0,0,.18))}
+.lieu .lname{font-size:18px;font-weight:800;text-align:center;line-height:1.15;color:var(--ink)}
+.lieu .lstars{font-size:15px;font-weight:800;opacity:.75;display:flex;align-items:center;gap:3px}
+.lieu .lbadge{position:absolute;top:-10px;right:-6px;background:var(--accent);color:#fff;
+  font-size:13px;font-weight:800;border-radius:999px;padding:4px 10px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+.lieu.pulse{animation:pulse 1.8s ease-in-out infinite}
+.lieu.complete{outline:3px solid var(--good);outline-offset:-3px}
+.lieu .lring{position:absolute;bottom:8px;right:10px;font-size:22px}
+.map-back{display:inline-flex;align-items:center;gap:8px;background:var(--soft);color:var(--ink);
+  border-radius:999px;padding:10px 20px;font-size:22px;font-weight:800;margin-bottom:6px;min-height:52px}
+.island-head{display:flex;align-items:center;gap:10px;margin:6px 2px 14px;font-size:26px;font-weight:800}
+.island-head .imoji{font-size:38px}
+
+/* ══════════ JAUGE DE CROISSANCE (mascotte) ══════════ */
+.growth-card{display:flex;align-items:center;gap:14px;background:var(--card);
+  border-radius:26px;padding:14px 18px;margin-bottom:14px;
+  box-shadow:0 6px 18px rgba(60,40,120,.10)}
+.growth-mascot{font-size:56px;line-height:1;flex-shrink:0;cursor:pointer}
+.growth-body{flex:1;min-width:0}
+.growth-bar{position:relative;height:30px;border-radius:999px;background:var(--soft);overflow:visible;margin-bottom:8px}
+.growth-fill{height:100%;border-radius:999px;
+  background:linear-gradient(90deg,var(--accent2),var(--accent));
+  transition:width .6s cubic-bezier(.2,.8,.2,1);min-width:12px}
+.growth-next{position:absolute;right:-6px;top:50%;transform:translateY(-50%);
+  font-size:34px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.15))}
+.growth-txt{font-size:20px;font-weight:800;color:var(--ink)}
+body.prelecteur .growth-txt{font-size:22px}
+body.prelecteur .growth-mascot{font-size:64px}
+@keyframes grow-pop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+.growth-mascot.pop{animation:grow-pop .6s ease}
+
+/* étoiles des nœuds : plus grosses et lisibles pour les petits */
+.node .nstars{bottom:-16px;font-size:19px;letter-spacing:0}
+
 /* ── habillage « carte du monde » : chemin sinueux + paysages ── */
 .path{position:relative;z-index:1}
 .island h3{position:relative;z-index:1}
@@ -205,14 +250,24 @@ body[data-theme="dino"] .island[data-sub="argent"]{background:linear-gradient(16
 .mbar-mascot{position:absolute;top:-16px;font-size:40px;transition:left .4s;transform:translateX(-50%)}
 .mbar-goal{position:absolute;right:-4px;top:-14px;font-size:32px}
 .quit-btn{font-size:26px;background:var(--soft);border-radius:50%;width:56px;height:56px}
+/* La consigne se distingue nettement des réponses : fond teinté + bordure
+   de la couleur de l'univers (les réponses restent des cartes blanches). */
 .consigne{
   font-size:30px;font-weight:800;text-align:center;margin:12px 0;
-  padding:14px;border-radius:24px;background:var(--card);
-  box-shadow:0 6px 18px rgba(60,40,120,.08);
+  padding:14px;border-radius:24px;
+  background:linear-gradient(135deg,var(--soft),#ffffff);
+  border:3px solid var(--accent2);color:var(--ink);
+  box-shadow:0 6px 18px rgba(60,40,120,.08);cursor:pointer;
 }
 body.prelecteur .consigne{font-size:40px}
 .consigne.speaking{animation:pulse 1s ease-in-out infinite}
-.speak-again{font-size:34px;background:none;padding:4px}
+/* Bouton « répéter la consigne » : gros, coloré, impossible à manquer */
+.speak-again{
+  font-size:30px;background:var(--accent2);color:#fff;
+  width:68px;height:68px;border-radius:50%;flex-shrink:0;margin-top:12px;
+  box-shadow:0 5px 0 rgba(0,0,0,.15);transition:transform .15s;
+}
+.speak-again:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.15)}
 .visual-area{
   min-height:120px;display:flex;align-items:center;justify-content:center;
   flex-wrap:wrap;gap:10px;font-size:44px;text-align:center;padding:10px;
@@ -230,15 +285,24 @@ body.prelecteur .consigne{font-size:40px}
 .choice.imgc{font-size:56px;min-height:110px}
 body.prelecteur .choice{min-height:110px;font-size:40px}
 .choice:active{transform:translateY(3px)}
+.choice{position:relative}
 .choice.correct{background:var(--good);color:#fff;animation:pop .35s}
-.choice.wrong{background:#e9e2f2;opacity:.7;animation:shake .35s}
+.choice.wrong{background:#f3ece2;opacity:.75;animation:shake .35s}
+/* Badges bonne / mauvaise réponse : lisibles d'un coup d'œil, jamais agressifs */
+.choice.correct::after, .choice.wrong::after{
+  position:absolute;top:-12px;right:-8px;width:40px;height:40px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;font-weight:900;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.2);
+}
+.choice.correct::after{content:'✔';background:var(--good)}
+.choice.wrong::after{content:'✖';background:#e0a04f}
+.feedback.hint{color:#c77f28}
 @keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
 @keyframes shake{0%,100%{transform:translateX(0)}30%{transform:translateX(-7px)}60%{transform:translateX(7px)}}
 .feedback{
   text-align:center;font-size:26px;font-weight:800;min-height:44px;margin-top:12px;
   color:var(--good);
 }
-.feedback.hint{color:var(--accent2)}
 .hint-zone{text-align:center;font-size:36px;margin-top:6px;min-height:20px}
 
 /* ordre (phrases, algorithmes) */
@@ -399,7 +463,8 @@ select,input[type=text],input[type=number]{
       <button class="chip" id="btn-shop">🎁 Boutique</button>
       <button class="chip" id="btn-back-home">🏠</button>
     </div>
-    <h2 id="map-title" class="center" style="margin:6px 0 14px"></h2>
+    <h2 id="map-title" class="center" style="margin:6px 0 10px"></h2>
+    <div id="growth-zone"></div>
     <div id="daily-challenge"></div>
     <div class="world" id="world-map"></div>
   </div>
@@ -523,6 +588,12 @@ select,input[type=text],input[type=number]{
           <button class="big-btn ghost" style="width:100%;margin-top:8px;font-size:20px;min-height:52px" id="btn-voice-test-en">Listen 🔊</button>
         </div>
       </div>
+      <label class="plabel">Vitesse de la voix</label>
+      <select id="voice-rate">
+        <option value="0.75">🐢 Lente</option>
+        <option value="0.9" selected>Normale</option>
+        <option value="1">🐇 Rapide</option>
+      </select>
     </div>
     <div class="card parent-section">
       <h3>☁️ Synchronisation multi-appareils</h3>
@@ -795,6 +866,25 @@ const Voice = (function(){
     if (pref){ refresh(); const v = voices.find(x => x.voiceURI === pref); if (v) return v; }
     return list(lang)[0] || null;
   }
+  function getRate(){ const r = parseFloat(getPref().rate); return (r >= 0.6 && r <= 1.1) ? r : 0.9; }
+  function setRate(r){ const p = getPref(); p.rate = r; Store.set(PREF_KEY, JSON.stringify(p)); }
+  // « Réchauffage » : la 1re phrase d'iOS est souvent coupée/hachée. Au premier
+  // geste de l'enfant, on émet un utterance muet pour réveiller le moteur.
+  let warmed = false;
+  function warmup(){
+    if (warmed || !synth) return;
+    warmed = true;
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } catch(e){}
+  }
+  if (typeof document !== 'undefined'){
+    document.addEventListener('pointerdown', warmup, { once:true, passive:true });
+  }
+  // Découpe une phrase longue en segments (fin de phrase / virgule) : chaque
+  // segment est prononcé posément, ce qui évite les décrochages de la synthèse.
+  function chunk(text){
+    const parts = String(text).split(/(?<=[.!?…:])\s+|(?<=,)\s+/).map(s => s.trim()).filter(Boolean);
+    return parts.length ? parts : [String(text)];
+  }
   function speak(text, lang){
     if (!synth) return false;
     const wanted = (lang === 'en') ? 'en' : 'fr';
@@ -802,19 +892,26 @@ const Voice = (function(){
     if (!v && wanted === 'en') return false; // pas de voix EN → repli visuel
     try {
       synth.cancel();
-      setTimeout(() => {
-        const u = new SpeechSynthesisUtterance(text);
+      const segs = chunk(text);
+      const rate = getRate();
+      const c = $('ex-consigne');
+      if (c) c.classList.add('speaking');
+      const speakSeg = (i) => {
+        if (i >= segs.length){ if (c) c.classList.remove('speaking'); return; }
+        const u = new SpeechSynthesisUtterance(segs[i]);
         if (v) u.voice = v;
         u.lang = v ? v.lang : (wanted === 'en' ? 'en-US' : 'fr-FR');
-        u.rate = 0.95; u.pitch = 1.05;
-        const c = $('ex-consigne');
-        if (c) { c.classList.add('speaking'); u.onend = () => c.classList.remove('speaking'); }
-        try { synth.speak(u); } catch(e){}
-      }, 80);
+        u.rate = rate; u.pitch = 1.05;
+        u.onend = () => speakSeg(i + 1);
+        u.onerror = () => speakSeg(i + 1);
+        try { synth.speak(u); } catch(e){ if (c) c.classList.remove('speaking'); }
+      };
+      // petit délai après cancel() : évite que le début soit tronqué sur iOS
+      setTimeout(() => speakSeg(0), 90);
       return true;
     } catch(e){ return false; }
   }
-  return { speak, list, best, getPref, setPref };
+  return { speak, list, best, getPref, setPref, getRate, setRate, warmup };
 })();
 EA.Voice = Voice;
 
@@ -853,10 +950,11 @@ const THEMES = {
       en:      { name: "Lagon de l'Anglais",          moji: '🐚' },
       logique: { name: "Château de la Logique",       moji: '🏰' },
       argent:  { name: "Marché aux Trésors",          moji: '💎' },
+      vie:     { name: "Jardin des Petits Malins",     moji: '🌻' },
     },
     cheer: ["Tu brilles comme une étoile filante !","Hiii ! Quelle belle aventure !","Le château des nuages t'applaudit !"],
     ctxMoji: '🦄', victoryMoji: '🌈', confetti: ['🌈','⭐','💖','🦄','✨'],
-    step: '✨', scenery: { math:['🌈','☁️'], fr:['🌸','🌳'], en:['🐚','🌊'], logique:['🏰','⭐'], argent:['💎','🎪'] },
+    step: '✨', scenery: { math:['🌈','☁️'], fr:['🌸','🌳'], en:['🐚','🌊'], logique:['🏰','⭐'], argent:['💎','🎪'], vie:['🌻','🦋'] },
   },
   dino: {
     label: 'Dinosaures', pmoji: '🦕',
@@ -868,10 +966,11 @@ const THEMES = {
       en:      { name: "Lagon de l'Anglais",     moji: '🏝️' },
       logique: { name: "Volcan de la Logique",   moji: '🌋' },
       argent:  { name: "Marché aux Trésors",     moji: '💎' },
+      vie:     { name: "Campement des Explorateurs", moji: '🏕️' },
     },
     cheer: ["GRRRAO ! Quel explorateur !","Le volcan gronde de joie !","Tu creuses, tu creuses, et tu trouves !"],
     ctxMoji: '🦕', victoryMoji: '🌋', confetti: ['🌋','⭐','🦖','🦴','✨'],
-    step: '🐾', scenery: { math:['🦴','⛰️'], fr:['🌴','🍃'], en:['🏝️','🌊'], logique:['🌋','🔥'], argent:['💎','🛖'] },
+    step: '🐾', scenery: { math:['🦴','⛰️'], fr:['🌴','🍃'], en:['🏝️','🌊'], logique:['🌋','🔥'], argent:['💎','🛖'], vie:['🏕️','🌲'] },
   },
 };
 EA.THEMES = THEMES;
@@ -917,7 +1016,7 @@ const ERROR_OK = [
      accessoires = union ; le reste suit le profil le plus récemment actif.
    ═════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = '3.5.0';
+const APP_VERSION = '3.8.0';
 
 /* Adresse de synchronisation familiale par défaut, gravée au build
    (encodée pour ne pas traîner en clair dans le code source public ;
@@ -1411,6 +1510,8 @@ const SKILLS = [
   { id:'a_nombres',  subject:'en',   band:'pre', name:'Les nombres en anglais', reps:['concret','image'],           ctxs:['univers','neutre'] },
   { id:'l_suites',   subject:'logique', band:'pre', name:'Suites logiques',     reps:['concret','image'],           ctxs:['univers','neutre'] },
   { id:'l_intrus',   subject:'logique', band:'pre', name:'Trouver l’intrus', reps:['concret','image'],         ctxs:['univers','neutre'] },
+  { id:'l_assoc',    subject:'logique', band:'pre', name:'Ce qui va ensemble',   reps:['concret','image'],     ctxs:['univers','neutre'] },
+  { id:'l_taille',   subject:'logique', band:'pre', name:'Du plus petit au plus grand', reps:['concret','image'], ctxs:['univers','neutre'] },
   // ── 6-8 ans (lecteur) ──
   { id:'m_add10',   subject:'math', band:'lec', name:'Additions jusqu’à 10',  reps:['concret','image','abstrait'], ctxs:['stand','marche','univers','neutre'] },
   { id:'m_add20',   subject:'math', band:'lec', name:'Additions jusqu’à 20',  reps:['concret','image','abstrait'], ctxs:['stand','marche','univers','neutre'] },
@@ -1604,10 +1705,10 @@ const INTRUS_SETS = [
   { fam:['🔵','🟦','💙','🫐'], intrus:['🍓','🌻','🦖'] },
 ];
 const ALGO_DAILY = [
-  { titre:'se brosser les dents', steps:['Je mets le dentifrice 🪥','Je brosse mes dents ✨','Je rince ma bouche 💦','Je range la brosse 🧴'] },
+  { titre:'se brosser les dents', steps:['Je prends le dentifrice 🧴','Je brosse mes dents ✨','Je rince ma bouche 💦','J’essuie ma bouche 🧻'] },
   { titre:'faire une limonade', steps:['Je presse les citrons 🍋','Je verse l’eau 💧','J’ajoute le sucre 🥄','Je mélange et je goûte 🥤'] },
   { titre:'planter une graine', steps:['Je creuse un petit trou 🕳️','Je pose la graine 🌱','Je recouvre de terre 🟤','J’arrose un peu 💧'] },
-  { titre:'s’habiller le matin', steps:['J’enlève le pyjama 🩳','Je mets mes habits 👕','Je mets mes chaussettes 🧦','J’enfile mes chaussures 👟'] },
+  { titre:'s’habiller le matin', steps:['J’enlève le pyjama 👚','Je mets mes habits 👕','Je mets mes chaussettes 🧦','J’enfile mes chaussures 👟'] },
   { titre:'préparer le stand', steps:['J’installe la table 🪑','Je pose les verres 🥤','J’écris les prix 🏷️','J’accueille les clients 👋'] },
 ];
 
@@ -1870,6 +1971,59 @@ GEN.l_intrus = function(level, rep, ctx, p){
     choices: shuffle([...fam.map(m => ({html:m, ok:false})), {html:intru, ok:true}]), big:true,
     hint:'Trois images vont ensemble… une non !', explain:`${intru} n’est pas de la même famille que ${fam.join(' ')}`,
     sig: addSig('intrus', intru, fam.join('')) };
+};
+
+/* ---- Ce qui va ensemble (associations logiques) ---- */
+const ASSOC_PAIRS = [
+  { a:'🌱', an:'la graine', b:'💧', bn:'l’eau' },
+  { a:'☔', an:'le parapluie', b:'🌧️', bn:'la pluie' },
+  { a:'🐝', an:'l’abeille', b:'🍯', bn:'le miel' },
+  { a:'🔑', an:'la clé', b:'🚪', bn:'la porte' },
+  { a:'🐔', an:'la poule', b:'🥚', bn:'l’œuf' },
+  { a:'⚽', an:'le ballon', b:'🥅', bn:'le but' },
+  { a:'✏️', an:'le crayon', b:'📄', bn:'la feuille' },
+  { a:'🛏️', an:'le lit', b:'🌙', bn:'la nuit' },
+  { a:'🎂', an:'le gâteau', b:'🕯️', bn:'la bougie' },
+  { a:'🐕', an:'le chien', b:'🦴', bn:'l’os' },
+  { a:'🧦', an:'la chaussette', b:'👟', bn:'la chaussure' },
+  { a:'🎨', an:'la peinture', b:'🖌️', bn:'le pinceau' },
+];
+GEN.l_assoc = function(level, rep, ctx, p){
+  const pair = pick(ASSOC_PAIRS);
+  // représentation 2 : la question dans l'autre sens (b → a)
+  const [q, qn, ans, ansn] = rep === 'image' ? [pair.b, pair.bn, pair.a, pair.an] : [pair.a, pair.an, pair.b, pair.bn];
+  const others = shuffle(ASSOC_PAIRS.filter(x => x !== pair)).slice(0, level === 1 ? 2 : 3)
+    .map(x => rep === 'image' ? x.a : x.b);
+  const consigne = `Qu’est-ce qui va avec ${q} ?`;
+  return { type:'qcm', consigne, speech:{ text:`Qu’est-ce qui va avec ${qn} ?`, lang:'fr' },
+    visual:`<div class="vgroup" style="font-size:70px">${q}</div>`,
+    choices: shuffle([ans, ...others]).map(o => ({ html:o, ok:o === ans })), big:true,
+    hint:`Pense à ${qn}… qu’est-ce qu’on utilise avec ?`,
+    explain:`${q} va avec ${ans} : ${qn} et ${ansn} !`,
+    sig: addSig('assoc', pair.a, rep) };
+};
+
+/* ---- Du plus petit au plus grand ---- */
+const TAILLE_SETS = [
+  [['🐜','la fourmi'],['🐱','le chat'],['🐘','l’éléphant'],['🐋','la baleine']],
+  [['🐭','la souris'],['🐕','le chien'],['🐴','le cheval'],['🦒','la girafe']],
+  [['🍓','la fraise'],['🍎','la pomme'],['🍐','la poire'],['🍉','la pastèque']],
+  [['⚽','le ballon'],['🚗','la voiture'],['🚌','le bus'],['✈️','l’avion']],
+  [['🐞','la coccinelle'],['🐸','la grenouille'],['🦊','le renard'],['🐻','l’ours']],
+];
+GEN.l_taille = function(level, rep, ctx, p){
+  const set = pick(TAILLE_SETS).slice(0, level === 1 ? 3 : 4);
+  // représentation 2 : dans l'autre sens (du plus grand au plus petit)
+  const desc = rep === 'image';
+  const ordered = desc ? set.slice().reverse() : set;
+  const consigne = desc ? 'Range du plus GRAND au plus petit !' : 'Range du plus PETIT au plus grand !';
+  return { type:'order', consigne,
+    speech:{ text: consigne + ' ' + set.map(x => x[1]).join(', ') + '.', lang:'fr' },
+    visual:'', tokens: shuffle(ordered.map((x,i) => ({ t:x[0], i }))),
+    answerOrder: ordered.map(x => x[0]),
+    hint:`On commence par ${ordered[0][1]} ${ordered[0][0]} !`,
+    explain:`L’ordre était : ${ordered.map(x => x[0]).join(' → ')}`,
+    sig: addSig('taille', set.map(x=>x[0]).join(''), desc) };
 };
 
 /* ---- Additions / soustractions (fabrique) ---- */
@@ -2404,6 +2558,291 @@ GEN.t_min = genTrace('t_min');
 GEN.t_chiffres = genTrace('t_chiffres');
 GEN.t_chiffres2 = genTrace('t_chiffres2');
 /* ═════════════════════════════════════════════════════════════
+   MATIÈRE « SE DÉBROUILLER » (vie pratique / débrouillardise)
+   — Nouvelle île : recettes, cycle de l'eau, tri des déchets,
+     bons réflexes du quotidien. Ajoutée sans toucher au reste :
+     on complète SUBJECTS, SKILLS et GEN, on ne remplace rien.
+   ═════════════════════════════════════════════════════════════ */
+
+SUBJECTS.vie = { label: 'Se débrouiller' };
+
+/* Nouvelles compétences — placées à la fin des chemins de chaque bande. */
+const VIE_SKILLS = [
+  // 3-5 ans
+  { id:'v_tri',      subject:'vie', band:'pre', name:'Trier les déchets',      reps:['concret','image'], ctxs:['neutre'] },
+  { id:'v_recettep', subject:'vie', band:'pre', name:'La recette du gâteau',   reps:['concret','image'], ctxs:['neutre'] },
+  { id:'v_eaup',     subject:'vie', band:'pre', name:'Le cycle de l’eau',      reps:['concret','image'], ctxs:['neutre'] },
+  // 6-8 ans
+  { id:'v_recette',  subject:'vie', band:'lec', name:'Suivre une recette',     reps:['concret','image'], ctxs:['neutre'] },
+  { id:'v_eau',      subject:'vie', band:'lec', name:'Le cycle de l’eau',      reps:['concret','image'], ctxs:['neutre'] },
+  { id:'v_tri2',     subject:'vie', band:'lec', name:'Trier et recycler',      reps:['concret','image'], ctxs:['neutre'] },
+  { id:'v_debrouille', subject:'vie', band:'lec', name:'Les bons réflexes',    reps:['concret','image'], ctxs:['neutre'] },
+];
+VIE_SKILLS.forEach(s => { SKILLS.push(s); SKILL_BY_ID[s.id] = s; });
+
+/* ---------- Recettes (remettre les étapes dans l'ordre) ---------- */
+const RECETTES = [
+  { titre:'le gâteau au chocolat', steps:[
+    'Je casse les œufs 🥚','Je verse le sucre et la farine 🥣','J’ajoute le chocolat fondu 🍫',
+    'Je mélange bien 🥄','Je mets au four 🔥','Je déguste ! 🍰'] },
+  { titre:'la limonade à la menthe', steps:[
+    'Je presse les citrons 🍋','Je verse l’eau fraîche 💧','J’ajoute le sucre 🥄',
+    'Je mets des feuilles de menthe 🌿','Je mélange et je goûte 🥤'] },
+  { titre:'les crêpes', steps:[
+    'Je mélange la farine et les œufs 🥣','J’ajoute le lait 🥛','Je fais cuire dans la poêle 🍳',
+    'Je retourne la crêpe 🔄','Je mets du sucre et je mange 😋'] },
+  { titre:'la salade de fruits', steps:[
+    'Je lave les fruits 💧','J’épluche la banane et la pomme 🍌','Je coupe en petits morceaux 🔪',
+    'Je mets tout dans le saladier 🥗','Je mélange doucement 🥄'] },
+];
+function genRecette(maxSteps){
+  return function(level, rep, ctx, p){
+    const r = pick(RECETTES);
+    const n = level === 1 ? 3 : Math.min(maxSteps, level === 2 ? 4 : r.steps.length);
+    const steps = r.steps.slice(0, n);
+    const consigne = `Remets la recette dans l’ordre : ${r.titre} !`;
+    return { type:'order', consigne,
+      speech:{ text: consigne + ' ' + steps.join(', puis '), lang:'fr' }, visual:'',
+      tokens: shuffle(steps.map((t,i) => ({ t, i }))), answerOrder: steps,
+      hint:`On commence par : « ${esc(steps[0])} »`,
+      explain:`L’ordre : ${steps.map((s,i) => (i+1)+'. '+esc(s)).join('  ')}`,
+      sig: addSig('recette', r.titre, n, rep) };
+  };
+}
+GEN.v_recettep = genRecette(4);
+GEN.v_recette  = genRecette(6);
+
+/* ---------- Le cycle de l'eau ---------- */
+const CYCLE_EAU = [
+  ['☀️','Le soleil chauffe l’eau'],
+  ['💨','L’eau s’évapore et monte'],
+  ['☁️','Le nuage se forme'],
+  ['🌧️','La pluie tombe'],
+  ['🏞️','L’eau retourne dans la rivière'],
+];
+function genEau(full){
+  return function(level, rep, ctx, p){
+    const n = full ? (level === 1 ? 4 : 5) : (level === 1 ? 3 : 4);
+    const seq = CYCLE_EAU.slice(0, n);
+    // rep 'image' (lecteurs) → question de compréhension « qu'est-ce qui vient après ? »
+    if (rep === 'image' && full && level >= 2){
+      const at = rndInt(0, seq.length - 2);
+      const answer = seq[at + 1];
+      const others = shuffle(CYCLE_EAU.filter(s => s[0] !== answer[0] && s[0] !== seq[at][0])).slice(0, 2);
+      const consigne = `Dans le cycle de l’eau, après « ${seq[at][1]} » ${seq[at][0]}, que se passe-t-il ?`;
+      return { type:'qcm', consigne, speech:{ text: consigne, lang:'fr' },
+        visual:`<div class="vgroup" style="font-size:56px">${seq[at][0]} ➜ ❓</div>`,
+        choices: shuffle([answer, ...others]).map(o => ({ html:`${o[0]} ${o[1]}`, ok:o[0] === answer[0] })),
+        hint:'Repense au voyage d’une goutte d’eau… ☀️💨☁️🌧️',
+        explain:`Après, ${answer[1]} ${answer[0]} !`,
+        sig: addSig('eauq', at, n) };
+    }
+    // sinon : remettre le cycle dans l'ordre
+    const consigne = 'Remets le cycle de l’eau dans l’ordre !';
+    return { type:'order', consigne,
+      speech:{ text: consigne + ' ' + seq.map(s => s[1]).join(', puis '), lang:'fr' }, visual:'',
+      tokens: shuffle(seq.map((s,i) => ({ t: s[0] + ' ' + s[1], i }))),
+      answerOrder: seq.map(s => s[0] + ' ' + s[1]),
+      hint:`Tout commence par le soleil : ${seq[0][0]} ${seq[0][1]}`,
+      explain:`L’ordre : ${seq.map(s => s[0]).join(' → ')}`,
+      sig: addSig('eau', n, rep) };
+  };
+}
+GEN.v_eaup = genEau(false);
+GEN.v_eau  = genEau(true);
+
+/* ---------- Trier les déchets ---------- */
+const BINS = { poubelle:['🗑️','la poubelle grise'], recyclage:['♻️','le bac de recyclage'], compost:['🌱','le compost'] };
+const DECHETS = [
+  { moji:'🍌', nom:'la peau de banane', bin:'compost' },
+  { moji:'🍎', nom:'le trognon de pomme', bin:'compost' },
+  { moji:'🍞', nom:'le vieux pain', bin:'compost' },
+  { moji:'📰', nom:'le journal', bin:'recyclage' },
+  { moji:'📦', nom:'le carton', bin:'recyclage' },
+  { moji:'🥫', nom:'la boîte de conserve', bin:'recyclage' },
+  { moji:'🍾', nom:'la bouteille en verre', bin:'recyclage' },
+  { moji:'🧻', nom:'le mouchoir sale', bin:'poubelle' },
+  { moji:'🍬', nom:'le papier de bonbon', bin:'poubelle' },
+];
+function genTri(hard){
+  return function(level, rep, ctx, p){
+    const d = pick(DECHETS);
+    const good = BINS[d.bin];
+    const otherKeys = shuffle(Object.keys(BINS).filter(k => k !== d.bin));
+    const nDist = (hard || level >= 2) ? 2 : 1;
+    const choices = shuffle([[good, true], ...otherKeys.slice(0, nDist).map(k => [BINS[k], false])]);
+    const consigne = `Où va ${d.nom} ${d.moji} ?`;
+    return { type:'qcm', consigne, speech:{ text:`Où va ${d.nom} ?`, lang:'fr' },
+      visual:`<div class="vgroup" style="font-size:70px">${d.moji}</div>`,
+      choices: choices.map(([b, ok]) => ({ html:`${b[0]} ${b[1]}`, ok })), big:false,
+      hint: d.bin === 'compost' ? 'Ça vient de la nature : ça peut nourrir la terre 🌱'
+           : d.bin === 'recyclage' ? 'Papier, carton, verre, métal : ça se recycle ♻️'
+           : 'Ça ne se recycle pas : direction la poubelle 🗑️',
+      explain:`${d.moji} ${d.nom} va dans ${good[1]} ${good[0]} !`,
+      sig: addSig('tri', d.moji, nDist) };
+  };
+}
+GEN.v_tri  = genTri(false);
+GEN.v_tri2 = genTri(true);
+
+/* ---------- Les bons réflexes (débrouillardise & sécurité) ---------- */
+const REFLEXES = [
+  { txt:'Tu as très soif en jouant dehors. Que fais-tu ?', ok:'💧 Je bois de l’eau', d:['🥤 Je bois plein de soda sucré','Je ne bois rien du tout'] },
+  { txt:'Il commence à pleuvoir. Que prends-tu pour sortir ?', ok:'☂️ Un parapluie', d:['🕶️ Des lunettes de soleil','🩴 Des tongs'] },
+  { txt:'Tu t’es perdu dans un grand magasin. Que fais-tu ?', ok:'Je vais voir un vendeur ou une maman avec un enfant', d:['Je sors seul dans la rue','Je me cache et j’attends longtemps'] },
+  { txt:'Le petit bonhomme du feu piéton est rouge 🔴. Que fais-tu ?', ok:'J’attends qu’il passe au vert', d:['🏃 Je traverse vite','Je ferme les yeux et je cours'] },
+  { txt:'Tu t’es fait une petite coupure au doigt. Que fais-tu ?', ok:'Je préviens un adulte', d:['Je cache la blessure','Je continue sans rien dire'] },
+  { txt:'Un inconnu te propose des bonbons pour le suivre. Que fais-tu ?', ok:'Je dis non et je rejoins un adulte', d:['Je le suis','Je prends les bonbons'] },
+  { txt:'Tu as fini de jouer. Que fais-tu de tes jouets ?', ok:'🧺 Je les range', d:['Je les laisse par terre','Je les cache sous le lit'] },
+  { txt:'Tu veux traverser la rue. Que regardes-tu d’abord ?', ok:'👀 À gauche et à droite', d:['Mon téléphone','Le ciel'] },
+];
+GEN.v_debrouille = function(level, rep, ctx, p){
+  const s = pick(REFLEXES);
+  const nDist = level === 1 ? 1 : 2;
+  return { type:'qcm', consigne: s.txt, speech:{ text: s.txt, lang:'fr' },
+    visual:'<div class="vgroup" style="font-size:48px">🤔</div>',
+    choices: qcmFromWords(s.ok, shuffle(s.d).slice(0, nDist)),
+    hint:'Réfléchis à ce qui te garde en sécurité et fait de toi un grand !',
+    explain:`Le bon réflexe : ${s.ok}`,
+    sig: addSig('reflexe', s.txt.slice(0, 24)) };
+};
+/* ═════════════════════════════════════════════════════════════
+   APPRENDRE À LIRE (méthode syllabique) — parcours lecteur
+   Progression : fusionner 2 sons → lire des syllabes → construire
+   un mot → lire un mot → (puis « Lire et comprendre » existant).
+   Inséré AVANT f_lecture dans le chemin de la Forêt/Jungle des Mots.
+   ═════════════════════════════════════════════════════════════ */
+
+const LEC_CONS = ['m','p','l','r','s','t','f','v','n','d'];
+const LEC_VOY  = ['a','i','o','u','é'];
+function syllable(c, v){ return c + v; } // syllabes ouvertes (consonne + voyelle)
+function randSyllable(){ return syllable(pick(LEC_CONS), pick(LEC_VOY)); }
+
+/* Mots déchiffrables (syllabes ouvertes) + image quand elle existe */
+const LEC_MOTS = [
+  { mot:'moto',   syl:['mo','to'],        moji:'🏍️' },
+  { mot:'vélo',   syl:['vé','lo'],        moji:'🚲' },
+  { mot:'lune',   syl:['lu','ne'],        moji:'🌙' },
+  { mot:'robe',   syl:['ro','be'],        moji:'👗' },
+  { mot:'vache',  syl:['va','che'],       moji:'🐄' },
+  { mot:'tortue', syl:['tor','tue'],      moji:'🐢' },
+  { mot:'tomate', syl:['to','ma','te'],   moji:'🍅' },
+  { mot:'banane', syl:['ba','na','ne'],   moji:'🍌' },
+  { mot:'salade', syl:['sa','la','de'],   moji:'🥗' },
+  { mot:'cabane', syl:['ca','ba','ne'],   moji:'🛖' },
+  { mot:'tulipe', syl:['tu','li','pe'],   moji:'🌷' },
+  { mot:'fusée',  syl:['fu','sée'],       moji:'🚀' },
+  { mot:'domino', syl:['do','mi','no'],   moji:'🎲' },
+  { mot:'pirate', syl:['pi','ra','te'],   moji:'🏴‍☠️' },
+  { mot:'limonade', syl:['li','mo','na','de'], moji:'🥤' },
+];
+const LEC_MOTS3 = LEC_MOTS.filter(m => m.syl.length >= 3); // pour la construction (≥3 morceaux)
+
+/* Insère les compétences lecture juste avant « Lire et comprendre ». */
+const LEC_SKILLS = [
+  { id:'f_fusion',      subject:'fr', band:'lec', name:'Fusionner les sons', reps:['concret','image'], ctxs:['neutre'] },
+  { id:'f_syllabes',    subject:'fr', band:'lec', name:'Lire des syllabes',  reps:['concret','image'], ctxs:['neutre'] },
+  { id:'f_motsyllabes', subject:'fr', band:'lec', name:'Construire des mots',reps:['concret','image'], ctxs:['neutre'] },
+  { id:'f_liremot',     subject:'fr', band:'lec', name:'Lire des mots',      reps:['concret','image'], ctxs:['neutre'] },
+];
+(function insertLecture(){
+  const idx = SKILLS.findIndex(s => s.id === 'f_lecture');
+  const at = idx >= 0 ? idx : SKILLS.length;
+  SKILLS.splice(at, 0, ...LEC_SKILLS);
+  LEC_SKILLS.forEach(s => { SKILL_BY_ID[s.id] = s; });
+})();
+
+/* ---- Étape 1 : fusionner deux sons en une syllabe ---- */
+GEN.f_fusion = function(level, rep, ctx, p){
+  const c = pick(LEC_CONS), v = pick(LEC_VOY);
+  const syl = syllable(c, v);
+  if (rep === 'image'){
+    // sens inverse : voici la syllabe, quelles deux lettres la composent ?
+    const good = c + ' + ' + v;
+    const distract = new Set();
+    while (distract.size < 3){
+      const cc = pick(LEC_CONS), vv = pick(LEC_VOY);
+      if (cc + vv !== syl) distract.add(cc + ' + ' + vv);
+    }
+    return { type:'qcm', consigne:`Avec quelles lettres écrit-on « ${syl} » ?`,
+      speech:{ text:`Avec quelles lettres écrit-on ${syl} ?`, lang:'fr' },
+      visual:`<div class="vgroup" style="font-size:64px;font-weight:800">${syl}</div>`,
+      choices: shuffle([good, ...[...distract].slice(0, level===1?2:3)]).map(o => ({ html:o, ok:o===good })),
+      hint:`On entend « ${c}… ${v} » → ${syl}`,
+      explain:`${c} et ${v} donnent « ${syl} » !`, sig: addSig('fus', syl, 'i') };
+  }
+  const others = new Set();
+  while (others.size < 3){ const s = randSyllable(); if (s !== syl) others.add(s); }
+  return { type:'qcm', consigne:`Lis : « ${c} » et « ${v} » ensemble, ça fait… ?`,
+    speech:{ text:`${c}… ${v}… ${syl} ! Touche la bonne syllabe.`, lang:'fr' },
+    visual:`<div class="vgroup" style="font-size:60px;font-weight:800">${c} <span style="opacity:.5">+</span> ${v}</div>`,
+    choices: shuffle([syl, ...[...others].slice(0, level===1?2:3)]).map(o => ({ html:o, ok:o===syl })), big:true,
+    hint:`Fais glisser les deux sons : « ${c}${v} »`, hintSpeech:{ text: syl, lang:'fr' },
+    explain:`${c} + ${v} = « ${syl} »`, sig: addSig('fus', syl, 'c') };
+};
+
+/* ---- Étape 2 : lire des syllabes ---- */
+GEN.f_syllabes = function(level, rep, ctx, p){
+  const syl = randSyllable();
+  if (rep === 'image'){
+    // relier une syllabe à un mot qui commence par elle
+    const starters = LEC_MOTS.filter(m => m.syl[0] === syl);
+    if (starters.length){
+      const good = pick(starters);
+      const others = shuffle(LEC_MOTS.filter(m => m.syl[0] !== syl)).slice(0, level===1?2:3);
+      return { type:'qcm', consigne:`Quel mot commence par la syllabe « ${syl} » ?`,
+        speech:{ text:`Quel mot commence par ${syl} ?`, lang:'fr' },
+        visual:`<div class="vgroup" style="font-size:52px;font-weight:800">${syl}…</div>`,
+        choices: shuffle([good, ...others]).map(m => ({ html:m.moji, ok:m===good })), big:true,
+        hint:`« ${syl}… » comme au début d'un mot`, explain:`${good.moji} ${good.mot} commence par « ${syl} » !`,
+        sig: addSig('syl', syl, 'mot') };
+    }
+  }
+  // audio → retrouver la syllabe écrite
+  const others = new Set();
+  while (others.size < 3){ const s = randSyllable(); if (s !== syl) others.add(s); }
+  return { type:'qcm', consigne:'Écoute et touche la bonne syllabe !',
+    speech:{ text: syl, lang:'fr' }, visual:'<div class="vgroup" style="font-size:52px">👂</div>',
+    choices: shuffle([syl, ...[...others].slice(0, level===1?2:3)]).map(o => ({ html:o, ok:o===syl })), big:true,
+    hint:'Réécoute en touchant le haut-parleur 🔊', hintSpeech:{ text: syl, lang:'fr' },
+    explain:`C'était « ${syl} »`, sig: addSig('syl', syl, 'audio') };
+};
+
+/* ---- Étape 3 : construire un mot en ordonnant ses syllabes ---- */
+GEN.f_motsyllabes = function(level, rep, ctx, p){
+  const m = pick(LEC_MOTS3);
+  const consigne = `Remets les syllabes dans l'ordre pour écrire « ${m.mot} » !`;
+  return { type:'order', consigne,
+    speech:{ text:`Écris le mot ${m.mot}. ${m.syl.join(' … ')}.`, lang:'fr' },
+    visual:`<div class="vgroup" style="font-size:64px">${m.moji}</div>`,
+    tokens: shuffle(m.syl.map((t,i) => ({ t, i }))), answerOrder: m.syl.slice(),
+    hint:`Ça commence par « ${m.syl[0]} »`, explain:`${m.moji} ${m.syl.join('-')} → ${m.mot}`,
+    sig: addSig('motsyl', m.mot, rep) };
+};
+
+/* ---- Étape 4 : lire un mot et le relier à son image ---- */
+GEN.f_liremot = function(level, rep, ctx, p){
+  const withImg = LEC_MOTS.filter(m => m.moji);
+  const m = pick(withImg);
+  if (rep === 'image'){
+    // sens inverse : voici l'image, quel mot ?
+    const others = shuffle(withImg.filter(x => x !== m)).slice(0, level===1?2:3);
+    return { type:'qcm', consigne:'Quel mot correspond à l\'image ?',
+      speech:{ text:'Lis bien et trouve le bon mot.', lang:'fr' },
+      visual:`<div class="vgroup" style="font-size:64px">${m.moji}</div>`,
+      choices: shuffle([m, ...others]).map(x => ({ html:x.mot, ok:x===m })),
+      hint:`Déchiffre : ${m.syl.join('-')}`, explain:`${m.moji} c'est « ${m.mot} »`,
+      sig: addSig('liremot', m.mot, 'i') };
+  }
+  const others = shuffle(withImg.filter(x => x !== m)).slice(0, level===1?2:3);
+  return { type:'qcm', consigne:`Lis le mot et touche la bonne image : « ${m.mot} »`,
+    speech:{ text:'Lis le mot tout seul, puis touche la bonne image.', lang:'fr' },
+    visual:`<div class="vgroup" style="font-size:40px;font-weight:800">${m.mot}</div>`,
+    choices: shuffle([m, ...others]).map(x => ({ html:x.moji, ok:x===m })), big:true,
+    hint:`Déchiffre doucement : ${m.syl.join('-')}`, hintSpeech:{ text: m.syl.join(' '), lang:'fr' },
+    explain:`« ${m.mot} » = ${m.moji}`, sig: addSig('liremot', m.mot, 'c') };
+};
+/* ═════════════════════════════════════════════════════════════
    MOTEUR PÉDAGOGIQUE
    — Leitner (répétition espacée), critère de maîtrise strict,
      difficulté adaptative ~80 %, anti-répétition, mix 70/30,
@@ -2524,9 +2963,37 @@ const Engine = EA.Engine = {
     return this.activeSkills(p).filter(s => p.skills[s.id] && p.skills[s.id].mastered).length;
   },
 
-  evoStage(p){ // stade d'évolution : seuils de compétences maîtrisées
-    const n = this.masteredCount(p);
-    return n >= 14 ? 4 : n >= 9 ? 3 : n >= 5 ? 2 : n >= 2 ? 1 : 0;
+  /* Total d'étoiles gagnées (toutes compétences actives) : ça bouge à
+     chaque mission, c'est le repère de progression visible par l'enfant. */
+  totalStars(p){
+    return this.activeSkills(p).reduce((n, s) => n + (p.stars[s.id] || 0), 0);
+  },
+
+  /* Seuils d'évolution EN ÉTOILES pour les 4 premiers stades → la mascotte
+     grandit vite et visiblement dès les premières missions (motivation des
+     petits). Le stade LÉGENDAIRE (4) reste réservé à la vraie maîtrise. */
+  EVO_STARS: [0, 3, 8, 16],
+  EVO_LEGEND_MASTERED: 6,
+  evoStage(p){
+    if (this.masteredCount(p) >= this.EVO_LEGEND_MASTERED) return 4;
+    const s = this.totalStars(p);
+    let stage = 0;
+    for (let i = 1; i < this.EVO_STARS.length; i++) if (s >= this.EVO_STARS[i]) stage = i;
+    return stage;
+  },
+
+  /* Détail pour la jauge de croissance affichée sur la carte. */
+  evoProgress(p){
+    const stage = this.evoStage(p);
+    if (stage >= 4) return { stage, done: true, have: 0, need: 0, remaining: 0, unit: '⭐' };
+    if (stage === 3){ // dernier palier : la forme légendaire s'obtient par maîtrise
+      const have = this.masteredCount(p), need = this.EVO_LEGEND_MASTERED;
+      return { stage, done: false, have, need, remaining: Math.max(0, need - have), unit: '🏆' };
+    }
+    const have = this.totalStars(p), need = this.EVO_STARS[stage + 1];
+    const base = this.EVO_STARS[stage];
+    return { stage, done: false, have, need, remaining: Math.max(0, need - have),
+             pct: Math.min(100, Math.round(100 * (have - base) / (need - base))), unit: '⭐' };
   },
 
   /* ---------- Anti-répétition ---------- */
@@ -2684,6 +3151,36 @@ function enterProfile(id){
   Voice.speak(`Bonjour ${P.name} ! ` + pick(th.cheer), 'fr');
 }
 
+/* ---------- Jauge de croissance de la mascotte (lisible dès 3 ans) ---------- */
+function renderGrowth(P, th, stage){
+  const zone = $('growth-zone');
+  if (!zone) return;
+  const pr = Engine.evoProgress(P);
+  if (pr.done){
+    zone.innerHTML = `<div class="growth-card">
+      <div class="growth-mascot">${th.evo[4]}</div>
+      <div class="growth-txt"><b>Forme légendaire !</b><br><span class="muted">Ta mascotte est au maximum, bravo ! 🏆</span></div></div>`;
+    return;
+  }
+  const nextMoji = th.evo[Math.min(4, stage + 1)];
+  const pct = pr.unit === '🏆'
+    ? Math.round(100 * pr.have / pr.need)
+    : (pr.pct != null ? pr.pct : 0);
+  const msg = pr.unit === '🏆'
+    ? `Encore ${pr.remaining} compétence${pr.remaining>1?'s':''} maîtrisée${pr.remaining>1?'s':''} 🏆 pour la forme légendaire !`
+    : `Encore ${pr.remaining} ⭐ pour grandir !`;
+  zone.innerHTML = `<div class="growth-card">
+    <div class="growth-mascot" id="growth-mascot">${th.evo[stage]}</div>
+    <div class="growth-body">
+      <div class="growth-bar"><div class="growth-fill" style="width:${pct}%"></div>
+        <span class="growth-next">${nextMoji}</span></div>
+      <div class="growth-txt">${msg}</div>
+    </div></div>`;
+  // toucher la jauge : la mascotte encourage à voix haute
+  const gm = $('growth-mascot');
+  if (gm) gm.onclick = () => Voice.speak(msg, 'fr');
+}
+
 /* ---------- Carte du monde ---------- */
 function renderMap(){
   P = activeProfile(); if (!P) return renderHome();
@@ -2694,6 +3191,11 @@ function renderMap(){
   const stage = Engine.evoStage(P);
   const worn = P.accessories.worn ? (SHOP_ITEMS.find(i=>i.id===P.accessories.worn)||{}).moji || '' : '';
   $('map-mascot').innerHTML = th.evo[stage] + (worn ? `<span class="acc">${worn}</span>` : '');
+
+  // Jauge de croissance : grande, colorée, avec la mascotte actuelle → la
+  // prochaine forme, et « encore X ⭐ ». Un enfant voit sa progression bouger
+  // à chaque mission, bien avant d'obtenir une étoile de maîtrise.
+  renderGrowth(P, th, stage);
 
   // Défi du jour : nœud recommandé + révisions dues
   const due = Engine.dueReviews(P);
@@ -2708,46 +3210,90 @@ function renderMap(){
     dc.appendChild(btn);
   } else dc.innerHTML = '';
 
+  // Niveau 1 : la carte de l'univers, avec les lieux (îles) bien visibles.
+  mapSub = null;
+  renderWorld(P, th, next);
+
+  // Suggestion de pause après 2 missions (app d'apprentissage, pas un casino)
+  const old = document.querySelector('.pause-suggest'); if (old) old.remove();
+  if (P.missionsToday >= 2 && P.missionsToday % 2 === 0){
+    $('world-map').appendChild(el(`<div class="pause-suggest">🌟 ${th.pmoji} « On a bien travaillé, ${esc(P.name)} ! Une petite pause ? Tu peux revenir plus tard ! »</div>`));
+  }
+  showScreen('scr-map');
+}
+
+/* Niveau 1 — la carte : chaque matière = un lieu (grand bouton) où cliquer. */
+let mapSub = null;
+function renderWorld(P, th, next){
+  $('growth-zone').hidden = false;
+  $('daily-challenge').hidden = false;
   const world = $('world-map');
   world.innerHTML = '';
+  const map = el('<div class="worldmap"></div>');
+  // décor d'ambiance de l'univers (léger, en fond)
+  const decor = (th.confetti || []).slice(0, 3);
+  map.appendChild(el(`<span class="mapdecor" style="top:-14px;left:-10px">${decor[0]||''}</span>`));
+  map.appendChild(el(`<span class="mapdecor" style="bottom:-20px;right:-8px;font-size:150px">${decor[1]||''}</span>`));
   const islands = Engine.islands(P);
   for (const sub of Object.keys(islands)){
     const chain = islands[sub];
     const isl = th.islands[sub];
     const totStars = chain.reduce((s,sk)=>s+(P.stars[sk.id]||0),0);
-    const scenery = (th.scenery && th.scenery[sub]) || [];
-    const div = el(`<div class="island" data-sub="${sub}">
-      ${scenery[0] ? `<span class="decor" style="right:-12px;top:0;font-size:110px">${scenery[0]}</span>` : ''}
-      ${scenery[1] ? `<span class="decor" style="left:-8px;bottom:-16px;font-size:78px">${scenery[1]}</span>` : ''}
-      <h3><span class="imoji">${isl.moji}</span> ${esc(isl.name)}
-      <span class="island-progress">⭐ ${totStars}/${chain.length*3}</span></h3>
-      <div class="path"></div></div>`);
-    const path = div.querySelector('.path');
-    let nextFound = false;
-    chain.forEach((sk, i) => {
-      const stars = P.stars[sk.id] || 0;
-      const unlocked = Engine.nodeUnlocked(P, sk);
-      const isNext = unlocked && stars < 3 && !nextFound && (sk === next || stars === 0);
-      if (isNext) nextFound = true;
-      const cls = !unlocked ? 'locked' : stars >= 3 ? 'done' : 'avail' + (isNext || sk===next ? ' next' : '');
-      const moji = !unlocked ? '🔒' : stars >= 3 ? '🏆' : (i%2 ? '🎯':'📚');
-      const item = el(`<div class="pathitem">
-        <button class="node ${cls}" ${!unlocked?'disabled':''}>${moji}
-          <span class="nstars">${'⭐'.repeat(stars)}</span></button>
-        <div class="plabel">${esc(sk.name)}</div></div>`);
-      if (unlocked) item.querySelector('.node').addEventListener('click', () => startMission(sk));
-      path.appendChild(item);
-      if (i < chain.length-1) path.appendChild(el(`<div class="pathlink">${th.step || '➜'}</div>`));
-    });
-    world.appendChild(div);
+    const maxStars = chain.length * 3;
+    const complete = totStars >= maxStars;
+    const hasNext = next && chain.indexOf(next) >= 0; // le défi du jour est dans ce lieu
+    const lieu = el(`<button class="lieu ${hasNext?'pulse':''} ${complete?'complete':''}">
+      ${hasNext ? '<span class="lbadge">à faire !</span>' : ''}
+      <span class="lmoji">${isl.moji}</span>
+      <span class="lname">${esc(isl.name)}</span>
+      <span class="lstars">⭐ ${totStars}/${maxStars}</span>
+      ${complete ? '<span class="lring">🏆</span>' : ''}
+    </button>`);
+    lieu.addEventListener('click', () => renderIsland(sub));
+    map.appendChild(lieu);
   }
+  world.appendChild(map);
+}
 
-  // Suggestion de pause après 2 missions (app d'apprentissage, pas un casino)
-  const old = document.querySelector('.pause-suggest'); if (old) old.remove();
-  if (P.missionsToday >= 2 && P.missionsToday % 2 === 0){
-    world.appendChild(el(`<div class="pause-suggest">🌟 ${th.pmoji} « On a bien travaillé, ${esc(P.name)} ! Une petite pause ? Tu peux revenir plus tard ! »</div>`));
-  }
-  showScreen('scr-map');
+/* Niveau 2 — un lieu ouvert : le chemin de ses leçons (nœuds). */
+function renderIsland(sub){
+  mapSub = sub;
+  P = activeProfile(); const th = THEMES[P.theme];
+  const next = Engine.nextNode(P);
+  $('growth-zone').hidden = true;
+  $('daily-challenge').hidden = true;
+  const isl = th.islands[sub];
+  const chain = Engine.islands(P)[sub];
+  const world = $('world-map');
+  world.innerHTML = '';
+  const back = el(`<button class="map-back">🗺️ Retour à la carte</button>`);
+  back.addEventListener('click', renderMap);
+  world.appendChild(back);
+  world.appendChild(el(`<div class="island-head"><span class="imoji">${isl.moji}</span> ${esc(isl.name)}</div>`));
+  const scenery = (th.scenery && th.scenery[sub]) || [];
+  const div = el(`<div class="island" data-sub="${sub}">
+    ${scenery[0] ? `<span class="decor" style="right:-12px;top:0;font-size:110px">${scenery[0]}</span>` : ''}
+    ${scenery[1] ? `<span class="decor" style="left:-8px;bottom:-16px;font-size:78px">${scenery[1]}</span>` : ''}
+    <div class="path"></div></div>`);
+  const path = div.querySelector('.path');
+  let nextFound = false;
+  chain.forEach((sk, i) => {
+    const stars = P.stars[sk.id] || 0;
+    const unlocked = Engine.nodeUnlocked(P, sk);
+    const isNext = unlocked && stars < 3 && !nextFound && (sk === next || stars === 0);
+    if (isNext) nextFound = true;
+    const cls = !unlocked ? 'locked' : stars >= 3 ? 'done' : 'avail' + (isNext || sk===next ? ' next' : '');
+    const moji = !unlocked ? '🔒' : stars >= 3 ? '🏆' : (i%2 ? '🎯':'📚');
+    const item = el(`<div class="pathitem">
+      <button class="node ${cls}" ${!unlocked?'disabled':''}>${moji}
+        <span class="nstars">${'⭐'.repeat(stars)}</span></button>
+      <div class="plabel">${esc(sk.name)}</div></div>`);
+    if (unlocked) item.querySelector('.node').addEventListener('click', () => startMission(sk));
+    path.appendChild(item);
+    if (i < chain.length-1) path.appendChild(el(`<div class="pathlink">${th.step || '➜'}</div>`));
+  });
+  world.appendChild(div);
+  window.scrollTo(0,0);
 }
 
 /* ---------- Mission ---------- */
@@ -3039,7 +3585,7 @@ function answer(ok, btn, ex, replayFn){
     if (m){ m.classList.remove('hop'); void m.offsetWidth; m.classList.add('hop'); }
     const isRetry = Mission.tries > 0;
     fb.className = 'feedback';
-    fb.textContent = isRetry ? "Tu t'es accroché·e, bravo ! 💪" : pick(PRAISE);
+    fb.textContent = '✔️ Bonne réponse ! ' + (isRetry ? "Tu t'es accroché·e, bravo ! 💪" : pick(PRAISE));
     const firstTry = Mission.tries === 0;
     finishExercise(ex, firstTry);
   } else {
@@ -3048,7 +3594,7 @@ function answer(ok, btn, ex, replayFn){
     if (Mission.tries === 1){
       // Erreur 1 : indice ciblé + nouvel essai
       fb.className = 'feedback hint';
-      fb.textContent = pick(ENCOURAGE);
+      fb.textContent = '✖️ Pas celle-là… ' + pick(ENCOURAGE);
       $('ex-hint').innerHTML = ex.hint || '';
       if (ex.hintSpeech) Voice.speak(ex.hintSpeech.text, ex.hintSpeech.lang);
       else if (ex.speech) Voice.speak(ex.speech.text, ex.speech.lang);
@@ -3056,7 +3602,7 @@ function answer(ok, btn, ex, replayFn){
     } else {
       // Erreur 2 : montrer la réponse + mini-explication, puis passer
       fb.className = 'feedback hint';
-      fb.textContent = pick(ERROR_OK);
+      fb.textContent = '✖️ ' + pick(ERROR_OK);
       $('ex-hint').innerHTML = '💡 ' + (ex.explain || '');
       // surligne la bonne réponse si QCM
       document.querySelectorAll('#ex-interaction .choice').forEach((b,i) => {
@@ -3252,6 +3798,12 @@ function renderVoicePickers(){
   });
   $('btn-voice-test-fr').onclick = () => Voice.speak('Bonjour ! Trouve la carte avec cinq citrons !', 'fr');
   $('btn-voice-test-en').onclick = () => Voice.speak('Hello! My name is Claude. What is your name?', 'en');
+  // vitesse de la voix (propre à cet appareil)
+  const rateSel = $('voice-rate');
+  if (rateSel){
+    rateSel.value = String(Voice.getRate());
+    rateSel.onchange = () => { Voice.setRate(parseFloat(rateSel.value)); Voice.speak('Voici ma nouvelle vitesse. Est-ce que c’est mieux ?', 'fr'); };
+  }
 }
 
 /* ---------- Tableau de bord ---------- */
@@ -3677,12 +4229,14 @@ function wire(){
     Voice.speak(pick(th.cheer) + ' ' + pick(PRAISE), 'fr');
   });
   $('btn-quit-mission').addEventListener('click', () => { Mission = null; clearMissionStash(); renderMap(); });
-  $('btn-speak').addEventListener('click', () => {
+  const repeatConsigne = () => {
     if (Mission && Mission.exercises[Mission.idx] && Mission.exercises[Mission.idx].speech){
       const sp = Mission.exercises[Mission.idx].speech;
       Voice.speak(sp.text, sp.lang);
     }
-  });
+  };
+  $('btn-speak').addEventListener('click', repeatConsigne);
+  $('ex-consigne').addEventListener('click', repeatConsigne); // toucher la consigne la répète aussi
   $('btn-lock-cancel').addEventListener('click', () => S.setupDone ? renderHome() : renderSetup());
   $('btn-lock-ok').addEventListener('click', () => {
     if (+$('lock-answer').value === lockAnswer) renderParent();
@@ -4154,6 +4708,63 @@ EA.runTests = function(){
     const pp = otaPickLatest([...files, ...parts], '3.2.0');
     assert(pp && pp.type === 'parts' && pp.v === '3.5.0' && pp.files.map(f=>f.id).join(',') === 'p1,p2,p3',
       '3.5.0 complet en 3 morceaux attendu (reçu ' + JSON.stringify(pp && pp.v) + ')');
+  });
+
+  T('nouvelle matière « vie » : île + compétences + générateurs valides', () => {
+    assert(SUBJECTS.vie, 'sous-matière vie manquante');
+    assert(THEMES.licorne.islands.vie && THEMES.dino.islands.vie, 'île vie manquante dans un thème');
+    const vieSkills = SKILLS.filter(s => s.subject === 'vie');
+    assert(vieSkills.length >= 6, 'trop peu de compétences vie (' + vieSkills.length + ')');
+    assert(vieSkills.some(s => s.band === 'pre') && vieSkills.some(s => s.band === 'lec'), 'vie doit couvrir les 2 âges');
+    vieSkills.forEach(sk => {
+      const prof = sk.band === 'pre' ? p1 : p2;
+      for (let lvl=1; lvl<=3; lvl++) sk.reps.forEach(rep => {
+        for (let i=0;i<6;i++){
+          const ex = GEN[sk.id](lvl, rep, 'neutre', prof);
+          assert(ex && ex.consigne && ex.sig, sk.id + ' : exercice invalide');
+          if (ex.type === 'qcm') assert(ex.choices.filter(c=>c.ok).length === 1, sk.id + ' : pas 1 seule bonne réponse');
+          if (ex.type === 'order') assert(ex.answerOrder.length >= 3, sk.id + ' : ordre trop court');
+        }
+      });
+    });
+  });
+
+  T('montée de version : une progression existante n’est JAMAIS effacée', () => {
+    // simule un profil qui a déjà bien progressé (comme Basile)
+    const p = defaultProfile('dino','Basile',7);
+    p.coins = 120; p.stars.m_add10 = 3; p.stars.m_sous = 2;
+    p.accessories.owned = ['couronne','lunettes']; p.accessories.worn = 'couronne';
+    p.streak.count = 5;
+    Engine.recordAttempt(p,'m_add10',true,'abstrait','stand');
+    Engine.recordAttempt(p,'m_tables',true,'concret','marche');
+    const before = JSON.stringify(p);
+    // la migration d'une nouvelle version tourne sur l'état chargé
+    const s = defaultState(); s.setupDone = true; s.profiles = [p];
+    migrate(s);
+    const after = s.profiles[0];
+    assert(after.coins === 120, 'pièces perdues !');
+    assert(after.stars.m_add10 === 3 && after.stars.m_sous === 2, 'étoiles perdues !');
+    assert(after.accessories.owned.length === 2 && after.accessories.worn === 'couronne', 'accessoires perdus !');
+    assert(after.streak.count === 5, 'série perdue !');
+    assert(after.skills.m_add10.attempts.length >= 1 && after.skills.m_tables.attempts.length >= 1, 'historique perdu !');
+    // les nouvelles compétences « vie » existent mais n'ont pas encore été vues (aucune donnée écrasée)
+    assert(!after.skills.v_recette || after.skills.v_recette.attempts.length === 0, 'nouvelle compétence ne doit pas fabriquer de fausses données');
+  });
+
+  T('croissance mascotte : évolue vite par étoiles, forme légendaire par maîtrise', () => {
+    const p = defaultProfile('dino','G',7);
+    assert(Engine.evoStage(p) === 0, 'départ = œuf');
+    // 3 étoiles → éclosion immédiate (motivation), sans attendre la maîtrise
+    p.stars.m_add10 = 3; assert(Engine.evoStage(p) === 1, 'devrait éclore à 3 ⭐ (' + Engine.evoStage(p) + ')');
+    p.stars.m_sous = 3; p.stars.m_tables = 2; // 8 ⭐
+    assert(Engine.evoStage(p) === 2, 'stade 2 à 8 ⭐');
+    const pr = Engine.evoProgress(p);
+    assert(pr.remaining > 0 && pr.unit === '⭐', 'jauge en étoiles avec reste positif');
+    // forme légendaire : uniquement par compétences maîtrisées, pas par étoiles
+    p.stars.m_prob = 3; p.stars.m_monnaie = 3; p.stars.m_add20 = 3; // beaucoup d'étoiles
+    assert(Engine.evoStage(p) < 4, 'pas de forme légendaire sans maîtrise, même avec des étoiles');
+    Engine.activeSkills(p).slice(0, 6).forEach(s => { skillState(p, s.id).mastered = true; });
+    assert(Engine.evoStage(p) === 4, 'forme légendaire à 6 compétences maîtrisées');
   });
 
   T('sauvegarde : sérialisation → rechargement intact', () => {
