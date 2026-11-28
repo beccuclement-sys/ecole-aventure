@@ -8,15 +8,21 @@ comme artifact « bundle de déploiement » :
 
 ## Procédure de mise à jour (pour une session Claude Code connectée à ce dépôt)
 
-1. Lire le contenu brut de l'artifact ci-dessus (outil Artifact, action `read`).
-   C'est un document HTML complet ; la version se trouve dans
+L'artifact (aussi joignable par https://claude.ai/artifact/Q1neMutAwjUahuyKJMT2eA) publie,
+à côté de sa page, les fichiers exacts à déposer : `repo/index.html`, `repo/sw.js`,
+`repo/DEPLOY.md`.
+
+1. Récupérer ces trois fichiers (outil Artifact, action `read`, avec `paths`).
+   **Ne pas prendre la page de l'artifact elle-même** : elle est enveloppée dans une
+   autre page (`<!doctype html><html><head>…` ajouté devant), ce qui sort le
+   manifeste et l'icône de `<head>`. Le bon `index.html` commence directement par
+   `<!DOCTYPE html>` suivi de `<html lang="fr">`. La version se trouve dans
    `APP_VERSION = 'X.Y.Z'`.
 2. Comparer avec la version actuelle de `index.html` du dépôt.
    Si identique → rien à faire, terminer.
 3. Sinon :
-   - remplacer `index.html` par le contenu de l'artifact, à l'identique ;
-   - dans `sw.js`, remplacer l'ancienne version par la nouvelle dans la
-     constante `CACHE` (ex. `ecole-aventure-v3.3.0`) et dans le commentaire ;
+   - remplacer `index.html`, `sw.js` et `DEPLOY.md` par ces fichiers, à l'identique
+     (`sw.js` porte déjà le numéro de la nouvelle version dans `CACHE`) ;
    - ne toucher à aucun autre fichier ;
    - committer (« École Aventure vX.Y.Z ») et pousser sur `main`.
 4. GitHub Pages se redéploie tout seul. Depuis la v4.0.0 le service worker sert
@@ -33,3 +39,4 @@ fichier `sources.json` publié avec l'artifact ci-dessus.
   `ECOLE_AVENTURE_OTA_OK` ni `APP_VERSION` (contenu inattendu → ne rien faire
   et le signaler).
 - Ne jamais régresser vers une version inférieure.
+- Ne jamais déposer un `index.html` qui ne commence pas par `<!DOCTYPE html>` + `<html lang="fr">`.
