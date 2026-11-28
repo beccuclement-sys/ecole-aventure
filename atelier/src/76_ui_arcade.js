@@ -5,6 +5,13 @@
    Chaque jeu (ARC_UI) fournit : start(g, field) · tick(g, dt, field) ·
    auto(g) (un geste raisonnable, pour les tests automatiques).
    ═════════════════════════════════════════════════════════════ */
+/* un toucher = une seule action : le doigt déclenche « pointerdown » puis « click » ; le « click » n'est gardé
+   que s'il n'a pas été précédé d'un toucher (clavier, lecteur d'écran). Sans cela, chaque toucher comptait deux fois. */
+function arcPress(b, fn){
+  let last = 0;
+  b.addEventListener('pointerdown', e => { last = Date.now(); fn(e); });
+  b.addEventListener('click', e => { if (Date.now() - last < 800){ e.preventDefault(); return; } fn(e); });
+}
 const arcTone = i => { if (!S.sound.fx) return; Sound.unlock(); Sound.tone([392, 494, 587, 784][i % 4], 0, 0.3, 'triangle', 0.16); };
 
 const Arcade = EA.Arcade = {
@@ -127,7 +134,7 @@ const ARC_UI = {
           const o = { good, x: li * lw + (lw - size) / 2 + (Math.random() - 0.5) * Math.max(0, lw - size) * 0.6, y: rise ? H : -size, ph: Math.random() * 6, dead: false,
             el: el(`<button class="aobj ${good ? 'okk' : ''}" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.62)}px"><span class="in">${it.h}</span></button>`) };
           const hit = e => { e.preventDefault(); this.hit(g, o); };
-          o.el.addEventListener('pointerdown', hit); o.el.addEventListener('click', hit);
+          arcPress(o.el, hit);
           f.appendChild(o.el); g.objs.push(o); g.lane[li] = g.t;
           g.next = T.cross / T.onScreen / g.speed * (0.8 + Math.random() * 0.4);
         } else g.next = 0.08;
@@ -157,7 +164,7 @@ const ARC_UI = {
       g.seq = []; g.pos = 0; g.phase = 'wait'; g.rounds = 0;
       const cols = ['#e53935', '#1e88e5', '#fdd835', '#43a047'];
       f.appendChild(el(`<div class="pads">${cols.map((c, i) => `<button class="spad" data-i="${i}" style="--pc:${c}" aria-label="Lumière ${i + 1}"></button>`).join('')}</div>`));
-      f.querySelectorAll('.spad').forEach(b => { const fn = e => { e.preventDefault(); this.press(g, Number(b.dataset.i)); }; b.addEventListener('pointerdown', fn); b.addEventListener('click', fn); });
+      f.querySelectorAll('.spad').forEach(b => { const fn = e => { e.preventDefault(); this.press(g, Number(b.dataset.i)); }; arcPress(b, fn); });
       this.hint(g, '👀');
       for (let i = 0; i < g.T.start; i++) this.grow(g);
       Arcade.ready(g, `<div class="arc-rule"><span class="em">👀</span><span class="em">➡️</span><span class="em">👆</span></div>`, g.first ? [ARC_SAY.simon] : []).then(() => this.run(g));
@@ -206,7 +213,7 @@ const ARC_UI = {
       const m = $('a-model'); if (m) m.innerHTML = `<span class="em">⭐</span>`;
       f.appendChild(el(`<div class="lanes">${[0, 1, 2].map(i => `<button class="lane" data-l="${i}" aria-label="Couloir ${i + 1}"></button>`).join('')}</div>`));
       g.hero = el(`<div class="runner">${mascotHtml(g.p, 'happy')}</div>`); f.appendChild(g.hero);
-      f.querySelectorAll('.lane').forEach(b => { const fn = e => { e.preventDefault(); this.go(g, Number(b.dataset.l)); }; b.addEventListener('pointerdown', fn); b.addEventListener('click', fn); });
+      f.querySelectorAll('.lane').forEach(b => { const fn = e => { e.preventDefault(); this.go(g, Number(b.dataset.l)); }; arcPress(b, fn); });
       this.place(g, f);
       Arcade.ready(g, `<div class="arc-rule"><span class="em">⭐</span><span class="em ok">✅</span><span class="em">${bad}</span><span class="em ok">❌</span></div>`, g.first ? [ARC_SAY.run[g.p.id]] : []);
     },
@@ -260,7 +267,7 @@ const ARC_UI = {
       const M = ARC_MOLE[g.p.band], m = $('a-model'); if (m) m.innerHTML = this.face(g, true);
       const grid = el(`<div class="mholes">${Array.from({ length: g.T.holes }, (_, i) => `<button class="mhole" data-i="${i}" aria-label="Trou ${i + 1}"><span class="mole"></span><span class="rim"></span></button>`).join('')}</div>`);
       f.appendChild(grid);
-      grid.querySelectorAll('.mhole').forEach((b, i) => { g.holes.push({ el: b, up: false, good: false, until: 0 }); const fn = e => { e.preventDefault(); this.hit(g, i); }; b.addEventListener('pointerdown', fn); b.addEventListener('click', fn); });
+      grid.querySelectorAll('.mhole').forEach((b, i) => { g.holes.push({ el: b, up: false, good: false, until: 0 }); const fn = e => { e.preventDefault(); this.hit(g, i); }; arcPress(b, fn); });
       Arcade.ready(g, `<div class="arc-rule"><span class="big">${this.face(g, true)}</span><span class="em ok">✅</span><span class="em">${M.bad}</span><span class="em ok">❌</span></div>`, g.first ? [ARC_SAY.mole[g.p.id]] : []);
     },
     down(h){ h.up = false; h.el.classList.remove('up', 'okk'); },

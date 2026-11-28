@@ -1,10 +1,10 @@
-/* Service worker École Aventure v4.4.0
+/* Service worker École Aventure v4.4.1
    Stratégie « cache d'abord, mise à jour en arrière-plan » :
    - l'app s'ouvre tout de suite depuis la copie gardée sur l'appareil, même sans réseau
      ou avec une connexion faible (le fichier pèse 10 Mo : on ne l'attend jamais) ;
    - avec du réseau, la nouvelle version est téléchargée en arrière-plan
      et s'affiche à l'ouverture suivante. */
-const CACHE = 'ecole-aventure-v4.4.0';
+const CACHE = 'ecole-aventure-v4.4.1';
 const ASSETS = ['./index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)
