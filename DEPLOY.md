@@ -19,8 +19,13 @@ comme artifact « bundle de déploiement » :
      constante `CACHE` (ex. `ecole-aventure-v3.3.0`) et dans le commentaire ;
    - ne toucher à aucun autre fichier ;
    - committer (« École Aventure vX.Y.Z ») et pousser sur `main`.
-4. GitHub Pages se redéploie tout seul ; les appareils récupèrent la version
-   au prochain lancement connecté (service worker « réseau d'abord »).
+4. GitHub Pages se redéploie tout seul. Depuis la v4.0.0 le service worker sert
+   d'abord la copie de l'appareil (le fichier pèse 10 Mo, voix incluses) et
+   télécharge la nouvelle version en arrière-plan : elle s'affiche à la
+   deuxième ouverture avec du réseau. La version est écrite en bas de l'accueil.
+
+Les sources complètes et les outils de fabrication (voix comprises) sont dans le
+fichier `sources.json` publié avec l'artifact ci-dessus.
 
 ## Garde-fous
 
