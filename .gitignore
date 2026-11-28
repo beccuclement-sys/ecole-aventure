@@ -1,0 +1,7 @@
+atelier/build/
+atelier/audio/pack.json
+atelier/audio/cache/
+atelier/audio/mp3/
+atelier/shots/
+node_modules/
+__pycache__/

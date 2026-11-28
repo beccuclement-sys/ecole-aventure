@@ -1,0 +1,250 @@
+<title>Idées École Aventure</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Carnet d'idées, pensé pour le téléphone : un grand champ pour écrire (ou dicter), deux réglages facultatifs, puis le fil des idées avec la réponse de Claude. Mêmes couleurs et caractères que le tableau de bord du projet. */
+:root{
+  --bg:#F2F3F6; --surface:#FFFFFF; --ink:#1B2433; --muted:#5B6576; --line:#D9DDE4; --soft:#E9ECF1;
+  --accent:#2C4A7A; --accent-soft:#E3EAF5; --brass:#9A7428; --brass-soft:#F4ECDC;
+  --ok:#2F7A55; --ok-soft:#E1F0E8; --warn:#A8620F; --warn-soft:#F6EBDC; --bad:#B23A3A; --bad-soft:#F7E3E3;
+  --serif:"Newsreader",Georgia,"Times New Roman",serif;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#11151C; --surface:#181E27; --ink:#E5E8EE; --muted:#9AA3B2; --line:#2A313C; --soft:#212833;
+    --accent:#86A8DB; --accent-soft:#1E2A3D; --brass:#D3B061; --brass-soft:#2C2618;
+    --ok:#6BC39A; --ok-soft:#18291F; --warn:#E3A457; --warn-soft:#2E2315; --bad:#E58585; --bad-soft:#331C1C;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#11151C; --surface:#181E27; --ink:#E5E8EE; --muted:#9AA3B2; --line:#2A313C; --soft:#212833;
+  --accent:#86A8DB; --accent-soft:#1E2A3D; --brass:#D3B061; --brass-soft:#2C2618;
+  --ok:#6BC39A; --ok-soft:#18291F; --warn:#E3A457; --warn-soft:#2E2315; --bad:#E58585; --bad-soft:#331C1C;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5;margin:0}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 56px;display:flex;flex-direction:column;gap:28px}
+h1,h2{font-family:var(--serif);font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,8vw,40px);line-height:1.08}
+h2{font-size:21px;line-height:1.2;display:flex;align-items:baseline;gap:8px}
+h2 .n{font-family:var(--mono);font-size:13px;color:var(--muted);font-weight:500}
+p{margin:0}
+header{display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.sub{color:var(--muted);font-size:15px}
+form{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px}
+label.big{font-weight:600;font-size:15px}
+textarea{width:100%;min-height:118px;resize:vertical;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+textarea:focus-visible,button:focus-visible,.chips input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+legend{padding:0;font-size:12.5px;color:var(--muted);font-weight:600;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{position:relative;cursor:pointer}
+.chips input{position:absolute;opacity:0;width:1px;height:1px}
+.chips span{display:inline-block;font-size:14px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.chips input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
+.send{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+button{font:inherit;cursor:pointer}
+.primary{background:var(--accent);color:var(--surface);border:0;border-radius:10px;padding:12px 20px;font-weight:600;font-size:16px}
+.primary[disabled]{opacity:.5;cursor:default}
+.msg{font-size:14px;color:var(--muted);min-height:1.4em}
+.msg.ok{color:var(--ok)} .msg.err{color:var(--bad)}
+section{display:flex;flex-direction:column;gap:12px}
+.list{display:flex;flex-direction:column;gap:10px}
+.idea{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.idea .top{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.pill{font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:99px;color:var(--tone);background:var(--tint);display:inline-flex;gap:6px;align-items:center}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.s-nouveau{--tone:var(--accent);--tint:var(--accent-soft)}
+.s-vu{--tone:var(--brass);--tint:var(--brass-soft)}
+.s-question{--tone:var(--warn);--tint:var(--warn-soft)}
+.s-fait{--tone:var(--ok);--tint:var(--ok-soft)}
+.s-non{--tone:var(--muted);--tint:var(--soft)}
+.tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:1px 8px}
+.tag.imp{color:var(--bad);border-color:var(--bad)}
+.date{font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:auto}
+.txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.reply{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:15px;display:flex;flex-direction:column;gap:4px}
+.reply b{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.reply .txt{color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ghost{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:6px 11px;font-size:13.5px}
+.ghost.danger{color:var(--bad);border-color:var(--bad)}
+.answer{display:flex;flex-direction:column;gap:8px}
+.answer textarea{min-height:70px}
+.empty{color:var(--muted);font-size:15px;border:1px dashed var(--line);border-radius:12px;padding:14px 16px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+summary{cursor:pointer;padding:12px 16px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-family:var(--mono);color:var(--accent)}
+details[open] summary::after{content:"–"}
+details .list{padding:0 12px 12px}
+details .idea{background:var(--bg)}
+footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">École Aventure · améliorations</span>
+    <h1>Mes idées pour Claude</h1>
+    <p class="sub">Écris ou dicte ce que tu veux changer dans l'application des enfants. Une idée par envoi, avec tes mots. Tu peux aussi coller ici les idées notées dans l'espace parents de l'application.</p>
+  </header>
+
+  <form id="f" autocomplete="off">
+    <label class="big" for="idee">Qu'est-ce qu'il faut améliorer ?</label>
+    <textarea id="idee" name="idee" placeholder="Exemple : Amicie ne comprend pas la consigne du jeu des ombres. La voix va trop vite." required maxlength="2000"></textarea>
+    <fieldset>
+      <legend>Pour qui ? (facultatif)</legend>
+      <div class="chips" id="c-pour">
+        <label><input type="radio" name="pour" id="pour-ami" value="Amicie"><span>Amicie</span></label>
+        <label><input type="radio" name="pour" id="pour-bas" value="Basile"><span>Basile</span></label>
+        <label><input type="radio" name="pour" id="pour-2" value="Les deux"><span>Les deux</span></label>
+        <label><input type="radio" name="pour" id="pour-par" value="Parents"><span>Espace parents</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>À propos de quoi ? (facultatif)</legend>
+      <div class="chips" id="c-sujet">
+        <label><input type="radio" name="sujet" id="su-ex" value="Un exercice"><span>Un exercice</span></label>
+        <label><input type="radio" name="sujet" id="su-arc" value="Jeux d'arcade"><span>Jeux d'arcade</span></label>
+        <label><input type="radio" name="sujet" id="su-voix" value="La voix"><span>La voix</span></label>
+        <label><input type="radio" name="sujet" id="su-img" value="Les images"><span>Les images</span></label>
+        <label><input type="radio" name="sujet" id="su-rec" value="Récompenses"><span>Récompenses</span></label>
+        <label><input type="radio" name="sujet" id="su-new" value="Nouvelle idée"><span>Nouvelle idée</span></label>
+      </div>
+    </fieldset>
+    <div class="chips">
+      <label><input type="checkbox" id="imp" name="imp"><span>C'est important</span></label>
+    </div>
+    <div class="send">
+      <button class="primary" id="go" type="submit">Envoyer à Claude</button>
+      <span class="msg" id="msg" role="status">Connexion au carnet…</span>
+    </div>
+  </form>
+
+  <section aria-live="polite">
+    <h2>Claude a une question <span class="n" id="n-q"></span></h2>
+    <div class="list" id="l-q"><p class="empty">Quand une idée n'est pas assez claire pour être faite, la question de Claude apparaît ici et tu peux y répondre.</p></div>
+  </section>
+
+  <section>
+    <h2>En attente <span class="n" id="n-open"></span></h2>
+    <div class="list" id="l-open"><p class="empty">Tes idées envoyées apparaissent ici, jusqu'à ce que Claude les ait traitées.</p></div>
+  </section>
+
+  <section>
+    <details id="d-done">
+      <summary><span>Fait ou classé <span class="n" id="n-done"></span></span></summary>
+      <div class="list" id="l-done"><p class="empty">Les idées réalisées s'ajoutent ici, avec la version qui les contient.</p></div>
+    </details>
+  </section>
+
+  <footer>Claude ne reçoit pas d'alerte : il lit ce carnet quand tu lui écris dans la conversation École Aventure, par exemple « traite mes idées ». Ses réponses arrivent ensuite ici.</footer>
+</div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var msg = $('msg'), form = $('f'), go = $('go'), ta = $('idee');
+  var EMPTY = { q: $('l-q').innerHTML, open: $('l-open').innerHTML, done: $('l-done').innerHTML };
+  var LABEL = { nouveau: 'Envoyée', vu: 'Vue par Claude', question: 'Claude a une question', fait: 'Fait', non: 'Classée sans suite' };
+  var db = null, col = null, armed = {};
+  function say(t, cls){ msg.textContent = t; msg.className = 'msg' + (cls ? ' ' + cls : ''); }
+  function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = String(text); return e; }
+  function fmt(iso){ var d = new Date(iso); if (isNaN(d)) return ''; return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ' h ' + ('0' + d.getMinutes()).slice(-2); }
+  try { var draft = localStorage.getItem('idee-brouillon'); if (draft && !ta.value) ta.value = draft; } catch(e){}
+  ta.addEventListener('input', function(){ try { localStorage.setItem('idee-brouillon', ta.value); } catch(e){} });
+
+  function card(id, d){
+    var st = LABEL[d.statut] ? d.statut : 'nouveau';
+    var c = el('article', 'idea'), top = el('div', 'top');
+    top.appendChild(el('span', 'pill s-' + st, LABEL[st] + (st === 'fait' && d.version ? ' · v' + d.version : '')));
+    if (d.pour) top.appendChild(el('span', 'tag', d.pour));
+    if (d.sujet) top.appendChild(el('span', 'tag', d.sujet));
+    if (d.important) top.appendChild(el('span', 'tag imp', 'important'));
+    top.appendChild(el('span', 'date', fmt(d.cree)));
+    c.appendChild(top);
+    c.appendChild(el('p', 'txt', d.texte || ''));
+    if (d.precision){ var pr = el('div', 'reply'); pr.appendChild(el('b', '', 'Ta précision')); pr.appendChild(el('p', 'txt', d.precision)); c.appendChild(pr); }
+    if (d.reponse){ var r = el('div', 'reply'); r.appendChild(el('b', '', 'Claude')); r.appendChild(el('p', 'txt', d.reponse)); c.appendChild(r); }
+    if (st === 'question'){
+      var a = el('div', 'answer'), t = el('textarea'); t.id = 'rep-' + id; t.placeholder = 'Ta réponse à Claude'; t.maxLength = 2000;
+      var b = el('button', 'primary', 'Répondre'); b.type = 'button';
+      b.addEventListener('click', function(){
+        var v = t.value.trim(); if (!v || !col) return;
+        b.disabled = true;
+        col.doc(id).update({ precision: (d.precision ? d.precision + '\n' : '') + v, statut: 'nouveau', maj: new Date().toISOString() })
+          .then(function(){ say('Réponse envoyée.', 'ok'); })
+          .catch(function(){ b.disabled = false; say('La réponse n’est pas partie. Réessaie.', 'err'); });
+      });
+      a.appendChild(t); a.appendChild(b); c.appendChild(a);
+    }
+    if (st === 'nouveau' || st === 'vu' || st === 'question'){
+      var acts = el('div', 'acts'), del = el('button', 'ghost', armed[id] ? 'Confirmer la suppression' : 'Supprimer'); del.type = 'button';
+      if (armed[id]) del.className = 'ghost danger';
+      del.addEventListener('click', function(){
+        if (!armed[id]){ armed[id] = true; del.textContent = 'Confirmer la suppression'; del.className = 'ghost danger'; setTimeout(function(){ armed[id] = false; if (del.isConnected){ del.textContent = 'Supprimer'; del.className = 'ghost'; } }, 4000); return; }
+        if (col) col.doc(id).delete().then(function(){ say('Idée supprimée.', 'ok'); }).catch(function(){ say('Suppression impossible pour l’instant.', 'err'); });
+      });
+      acts.appendChild(del); c.appendChild(acts);
+    }
+    return c;
+  }
+  function fill(box, items, emptyHtml, counter){
+    box.textContent = '';
+    if (!items.length){ box.innerHTML = emptyHtml; counter.textContent = ''; return; }
+    counter.textContent = String(items.length);
+    items.forEach(function(x){ box.appendChild(card(x.id, x.d)); });
+  }
+  function render(docs){
+    var rows = docs.map(function(s){ return { id: s.id, d: s.data() || {} }; }).filter(function(x){ return x.d && typeof x.d.texte === 'string'; });
+    rows.sort(function(a, b){ return String(b.d.cree || '').localeCompare(String(a.d.cree || '')); });
+    fill($('l-q'), rows.filter(function(x){ return x.d.statut === 'question'; }), EMPTY.q, $('n-q'));
+    fill($('l-open'), rows.filter(function(x){ return x.d.statut !== 'question' && x.d.statut !== 'fait' && x.d.statut !== 'non'; }), EMPTY.open, $('n-open'));
+    fill($('l-done'), rows.filter(function(x){ return x.d.statut === 'fait' || x.d.statut === 'non'; }), EMPTY.done, $('n-done'));
+  }
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var v = ta.value.trim(); if (!v){ ta.focus(); return; }
+    if (!col){ say('Le carnet n’est pas connecté : ouvre cette page dans Claude, connecté à ton compte.', 'err'); return; }
+    var pour = form.querySelector('input[name="pour"]:checked'), sujet = form.querySelector('input[name="sujet"]:checked');
+    go.disabled = true; say('Envoi…');
+    var now = new Date().toISOString(), imp = $('imp').checked;
+    /* Texte collé depuis l'espace parents de l'application : une idée par ligne « • [Prénom] texte ». */
+    var items = [];
+    if (/^\s*•/.test(v)){
+      v.split(/\n\s*(?=•)/).forEach(function(line){
+        var t = line.replace(/^\s*•\s*/, '').trim(), m = /^\[(Amicie|Basile|Voix)\]\s*/.exec(t), p = '', su = '';
+        if (m){ t = t.slice(m[0].length); if (m[1] === 'Voix') su = 'La voix'; else p = m[1]; }
+        if (t) items.push({ texte: t.slice(0, 2000), pour: p, sujet: su });
+      });
+    }
+    if (!items.length) items = [{ texte: v, pour: pour ? pour.value : '', sujet: sujet ? sujet.value : '' }];
+    var chain = Promise.resolve();
+    items.forEach(function(it){ chain = chain.then(function(){ return col.add({ texte: it.texte, pour: it.pour, sujet: it.sujet, important: imp, statut: 'nouveau', reponse: '', precision: '', version: '', cree: now, maj: now }); }); });
+    chain
+      .then(function(){
+        ta.value = ''; try { localStorage.removeItem('idee-brouillon'); } catch(e){}
+        form.querySelectorAll('input[type="radio"],input[type="checkbox"]').forEach(function(i){ i.checked = false; });
+        go.disabled = false; say(items.length > 1 ? items.length + ' idées envoyées. Claude les lira à ta prochaine demande.' : 'Idée envoyée. Claude la lira à ta prochaine demande.', 'ok');
+      })
+      .catch(function(){ go.disabled = false; say('L’envoi n’a pas abouti. Vérifie la connexion et réessaie ; ton texte est gardé.', 'err'); });
+  });
+
+  var timer = setTimeout(function(){ if (!col) say('Le carnet ne répond pas. Tu peux écrire ton idée : elle est gardée sur ce téléphone en attendant.', 'err'); }, 10000);
+  var use = window.claude && window.claude.use ? window.claude.use('db') : Promise.resolve(null);
+  use.then(function(d){
+    if (!d){ clearTimeout(timer); say('Carnet indisponible ici. Ouvre la page dans Claude, connecté à ton compte.', 'err'); return; }
+    db = d; col = db.collection('idees');
+    col.onSnapshot(function(snap){ clearTimeout(timer); if (msg.textContent === 'Connexion au carnet…') say(''); render(snap.docs); },
+      function(){ clearTimeout(timer); say('Le carnet ne répond pas pour l’instant.', 'err'); });
+  }).catch(function(){ clearTimeout(timer); say('Carnet indisponible ici.', 'err'); });
+})();
+</script>

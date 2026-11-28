@@ -1,0 +1,21 @@
+const { chromium } = require('playwright'); const path = require('path');
+(async () => {
+  const out = path.resolve(__dirname, '../shots'); const errors = [];
+  const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const p = await ctx.newPage(); p.on('pageerror', e => errors.push(String(e)));
+  await p.goto('file://' + path.resolve(__dirname, '../build/index.html'));
+  await p.evaluate(() => { S.sound.fx = false; S.sync.on = false; S.profiles.forEach(q => { q.intro = true; q.gift.day = dayKey(); q.arc.prog = 2; }); save(); enterProfile('bas'); window.__pl = []; const S0 = EA.Sound, o = S0.playBuffer.bind(S0); S0.playBuffer = (buf, t) => { window.__pl.push(+buf.duration.toFixed(2)); return o(buf, t); }; });
+  await p.waitForTimeout(400);
+  await p.evaluate(() => document.getElementById('m-play').click()); await p.waitForTimeout(700);
+  await p.screenshot({ path: `${out}/arc2-1-mission.png` });
+  await p.evaluate(() => { Play.errors = 0; document.querySelector('#p-body .okk') ? document.querySelector('#p-body .okk').click() : Play.right(null); }); await p.waitForTimeout(4200);
+  await p.screenshot({ path: `${out}/arc2-2-jeton.png` });
+  const st = await p.evaluate(() => ({ arc: S.profiles[1].arc, said: EA.Sound.lastSaid, absent: Object.keys(EA.Sound.absent), type: Play.act.type }));
+  console.log(JSON.stringify(st));
+  await p.evaluate(() => { Sound.stop(); renderMap(S.profiles[1]); EA.Arcade.offer(S.profiles[1]); }); await p.waitForTimeout(900);
+  await p.screenshot({ path: `${out}/arc2-3-offre.png` });
+  await p.evaluate(() => document.getElementById('a-go').click()); await p.waitForTimeout(7500);
+  console.log('voix jouée (durées) :', JSON.stringify(await p.evaluate(() => window.__pl)), 'absentes :', JSON.stringify(await p.evaluate(() => Object.keys(EA.Sound.absent))));
+  console.log('erreurs JS :', errors.length ? errors : 'aucune'); await b.close();
+})();
