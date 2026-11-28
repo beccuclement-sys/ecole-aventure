@@ -4,7 +4,7 @@
    collecte des phrases à enregistrer et les tests de contenu)
    ═════════════════════════════════════════════════════════════ */
 'use strict';
-const APP_VERSION = '4.3.0';   /* ECOLE_AVENTURE_OTA_OK : repère du canal de déploiement (voir DEPLOY.md du dépôt) */
+const APP_VERSION = '4.4.0';   /* ECOLE_AVENTURE_OTA_OK : repère du canal de déploiement (voir DEPLOY.md du dépôt) */
 const EA = {};                       // espace de noms pour tests / débogage
 const IS_BROWSER = typeof document !== 'undefined';
 

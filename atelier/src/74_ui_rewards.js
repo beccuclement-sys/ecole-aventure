@@ -113,8 +113,9 @@ const Treasure = {
   shop(p, pane){
     const items = SHOP[p.id];
     pane.innerHTML = `<div class="shop-top">${mascotHtml(p, 'happy')}<div><b style="font-size:19px">${esc(p.mascot)}</b><br><small>Touche un objet pour l’acheter ou le porter.</small></div></div>
-      <div class="shopgrid">${items.map(it => { const own = p.owned.includes(it.id), on = p.worn.includes(it.id);
-        return `<button class="item ${own ? 'own' : ''} ${on ? 'on' : ''}" data-i="${it.id}"><span class="em">${it.e}</span><span class="prix">${own ? (on ? '✅ porté' : '👕 mettre') : (it.star && p.band === 'B' ? '🐷 ' : '🪙 ') + it.prix}</span></button>`; }).join('')}</div>
+      <div class="shopgrid">${items.map(it => { const own = p.owned.includes(it.id), on = p.worn.includes(it.id), cur = Game.wornItems(p)[it.at];
+        const swap = !on && cur && cur.id !== it.id ? `<span class="swap" aria-hidden="true">⇄ ${cur.e}</span>` : '';
+        return `<button class="item ${own ? 'own' : ''} ${on ? 'on' : ''}" data-i="${it.id}" data-at="${it.at}">${swap}<span class="em">${it.e}</span><span class="prix">${own ? (on ? '✅ porté' : '👕 mettre') : (it.star && p.band === 'B' ? '🐷 ' : '🪙 ') + it.prix}</span></button>`; }).join('')}</div>
       ${p.band === 'B' ? `<div class="bank"><div class="pig em">🐷</div><div class="amt">${p.bank} pièces de côté</div><small>Les pièces mises de côté font des petits chaque jour.</small>
         <div class="gain"><button class="btn small" id="bk5" ${p.coins < 5 ? 'disabled' : ''}>Mettre 5 🪙</button><button class="btn small" id="bk20" ${p.coins < 20 ? 'disabled' : ''}>Mettre 20 🪙</button></div></div>` : ''}`;
     pane.querySelectorAll('.item').forEach(b => tap(b, () => {

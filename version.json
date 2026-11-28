@@ -1,12 +1,12 @@
 {
- "version": "4.3.0",
+ "version": "4.4.0",
  "date": "2026-11-28",
  "md5": {
-  "index.html": "362e466c8424caa640f1accd3190ebde",
-  "sw.js": "42bf06a7a22fa7245a7e3df6005663b7",
+  "index.html": "c8eee34e7dd63fdd78e9b2d564e1bcfb",
+  "sw.js": "dd6727a2e083f5983e0d111b6476f0b8",
   "DEPLOY.md": "6ff0f6b6c2e10140d920ae9f48ba40b5"
  },
  "octets": {
-  "index.html": 11836166
+  "index.html": 11839235
  }
 }

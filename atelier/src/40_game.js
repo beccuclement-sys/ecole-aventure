@@ -103,18 +103,18 @@ Object.keys(ADVENTURES).forEach(pid => {
 const SHOP = {
   ami: [
     { id:'noeud',    e:'🎀', nom:'le nœud rose',          prix:25,  at:'head' },
-    { id:'fleur',    e:'🌸', nom:'la fleur',              prix:30,  at:'ear' },
+    { id:'fleur',    e:'🌸', nom:'la fleur',              prix:30,  at:'head' },
     { id:'lunettes', e:'🕶️', nom:'les lunettes de star',  prix:40,  at:'eyes' },
     { id:'collier',  e:'📿', nom:'le collier',            prix:45,  at:'neck' },
     { id:'couronne', e:'👑', nom:'la couronne',           prix:80,  at:'head' },
     { id:'etoile',   e:'🌟', nom:'l’étoile magique',      prix:90,  at:'hand' },
     { id:'ballon',   e:'🎈', nom:'le ballon',             prix:35,  at:'hand' },
-    { id:'papillon', e:'🦋', nom:'le papillon',           prix:60,  at:'ear' },
+    { id:'papillon', e:'🦋', nom:'le papillon',           prix:60,  at:'head' },
     { id:'chapeau',  e:'👒', nom:'le chapeau de paille',  prix:50,  at:'head' },
     { id:'doudou',   e:'🧸', nom:'le doudou',             prix:55,  at:'hand' },
     { id:'arc',      e:'🌈', nom:'le petit arc-en-ciel',  prix:110, at:'back' },
     { id:'ailes',    e:'🧚', nom:'la petite fée',         prix:160, at:'back', star:true },
-    { id:'magie',    e:'✨', nom:'la poussière d’étoiles',prix:220, at:'ear', star:true },
+    { id:'magie',    e:'✨', nom:'la poussière d’étoiles',prix:220, at:'back', star:true },
   ],
   bas: [
     { id:'casquette',e:'🧢', nom:'la casquette',          prix:25,  at:'head' },
@@ -312,11 +312,19 @@ const Game = EA.Game = {
     p.owned.push(item.id); this.wear(p, item, true); touch(p);
     return 'ok';
   },
+  /* un seul objet par emplacement (tête, yeux, cou, main, dos), comme dans les jeux vidéo :
+     en mettre un nouveau enlève l'ancien du même emplacement */
   wear(p, item, on){
     const shop = SHOP[p.id];
     p.worn = p.worn.filter(id => { const it = shop.find(x => x.id === id); return it && it.at !== item.at && id !== item.id; });
     if (on) p.worn.push(item.id);
     touch(p);
+  },
+  /* objets portés, un par emplacement (le dernier mis l'emporte ; utile après une synchronisation) */
+  wornItems(p){
+    const shop = SHOP[p.id] || [], by = {};
+    (p.worn || []).forEach(id => { const it = shop.find(x => x.id === id); if (it) by[it.at] = it; });
+    return by;
   },
   deposit(p, n){ n = Math.min(n, p.coins); if (n <= 0) return 0; p.coins -= n; p.bank += n; if (!p.bankDay) p.bankDay = dayKey(); touch(p); return n; },
   give(p){ if (p.coins < 5) return false; p.coins -= 5; p.given += 5; touch(p); return true; },

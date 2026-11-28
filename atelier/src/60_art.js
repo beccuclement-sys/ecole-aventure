@@ -16,19 +16,54 @@ function mouth(mood, cx, cy){
   if (mood === 'sleep') return `<path d="M${cx - 5} ${cy + 1} q5 4 10 0" class="ln"/>`;
   return `<path d="M${cx - 9} ${cy - 1} q9 9 18 0" class="ln"/>`;
 }
-/* accessoires de la boutique posés sur la mascotte */
-function wornHtml(p){
-  if (!p || !p.worn || !p.worn.length) return '';
-  return p.worn.map(id => { const it = (SHOP[p.id] || []).find(x => x.id === id); return it ? `<span class="acc acc-${it.at}">${it.e}</span>` : ''; }).join('');
+/* accessoires de la boutique dessinés DANS la mascotte : ils suivent sa taille, ses sauts et sa respiration.
+   Un emplacement par sorte d'objet ; position réglée pour chaque animal, et au cas par cas pour certains objets.
+   x, y : centre dans le dessin (200 × 200) ; s : taille ; r : inclinaison en degrés. */
+const ACC_FIT = {
+  licorne: {
+    head:  { x:100, y:40,  s:34 },
+    eyes:  { x:101, y:93,  s:50 },
+    neck:  { x:100, y:139, s:30 },
+    hand:  { x:42,  y:150, s:40, r:-12 },
+    back:  { x:152, y:112, s:56, r:10 },
+    noeud:    { x:66,  y:42, s:32, r:-22 },
+    fleur:    { x:136, y:46, s:30, r:16 },
+    papillon: { x:138, y:36, s:32, r:14 },
+    chapeau:  { x:130, y:36, s:46, r:16 },
+    couronne: { x:100, y:42, s:36 },
+    magie:    { x:150, y:56, s:40 },
+  },
+  dino: {
+    head:  { x:100, y:28,  s:46 },
+    eyes:  { x:100, y:73,  s:54 },
+    neck:  { x:100, y:136, s:30 },
+    hand:  { x:38,  y:152, s:40, r:-12 },
+    back:  { x:154, y:116, s:60, r:10 },
+    chapeau:  { x:100, y:22, s:48 },
+    couronne: { x:100, y:26, s:42 },
+    casque:   { x:100, y:30, s:50 },
+    medaille: { x:100, y:138, s:30 },
+    fusee:    { x:156, y:108, s:58, r:-28 },
+  },
+};
+const ACC_FONT = 'Apple Color Emoji,Noto Color Emoji,Segoe UI Emoji,sans-serif';
+function accSvg(p, layer){
+  if (!p || !p.worn || !p.worn.length || typeof Game === 'undefined') return '';
+  const fit = ACC_FIT[p.theme === 'licorne' ? 'licorne' : 'dino'], by = Game.wornItems(p);
+  return Object.values(by).filter(it => (it.at === 'back') === (layer === 'back')).map(it => {
+    const f = Object.assign({ r:0 }, fit[it.at] || fit.head, fit[it.id] || {});
+    return `<text class="acc acc-${it.at}" data-acc="${it.id}" x="${f.x}" y="${f.y}" font-size="${f.s}" text-anchor="middle" dominant-baseline="central" font-family="${ACC_FONT}"${f.r ? ` transform="rotate(${f.r} ${f.x} ${f.y})"` : ''}>${it.e}</text>`;
+  }).join('');
 }
-function unicornSvg(stage, mood){
+function unicornSvg(stage, mood, p){
   const st = stage || 0;
   const wings = st >= 3 ? `<g class="wing"><path d="M52 120 C20 96 8 118 22 134 C10 138 22 156 44 148 Z" fill="#fff" stroke="#d9c9f5" stroke-width="3" stroke-linejoin="round"/><path d="M148 120 C180 96 192 118 178 134 C190 138 178 156 156 148 Z" fill="#fff" stroke="#d9c9f5" stroke-width="3" stroke-linejoin="round"/></g>` : '';
   const glow = st >= 4 ? `<circle cx="100" cy="100" r="96" fill="url(#ugl)"/>` : '';
   const stars = st >= 2 ? `<g class="twinkle"><path d="M30 44 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z" fill="#ffd43b"/><path d="M170 60 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5z" fill="#ffd43b"/>${st >= 4 ? '<path d="M158 22 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5z" fill="#ff8fb3"/><path d="M40 92 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="#8ec5ff"/>' : ''}</g>` : '';
-  const crown = st >= 4 ? `<path d="M78 34 l6 -12 8 10 8 -14 8 14 8 -10 6 12z" fill="#ffd43b" stroke="#e0a800" stroke-width="2" stroke-linejoin="round" transform="translate(0 6)"/>` : '';
+  const hat = p && typeof Game !== 'undefined' && Game.wornItems(p).head;
+  const crown = st >= 4 && !hat ? `<path d="M78 34 l6 -12 8 10 8 -14 8 14 8 -10 6 12z" fill="#ffd43b" stroke="#e0a800" stroke-width="2" stroke-linejoin="round" transform="translate(0 6)"/>` : '';
   return `<svg class="mascot-svg" viewBox="0 0 200 200"><defs><radialGradient id="ugl"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient><linearGradient id="uhorn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#f6a609"/></linearGradient></defs>
-${glow}${stars}${wings}
+${glow}${stars}${wings}${accSvg(p, 'back')}
 <path d="M146 150 C176 140 186 160 172 172 C186 176 172 196 150 184 C160 174 152 164 146 162Z" fill="#b197fc" stroke="#8f6fe8" stroke-width="3" stroke-linejoin="round"/>
 <path d="M150 156 C166 152 172 162 164 168" fill="none" stroke="#ff8fb3" stroke-width="5" stroke-linecap="round"/>
 <ellipse cx="100" cy="150" rx="50" ry="40" fill="#fff" stroke="#d9c9f5" stroke-width="3"/>
@@ -46,19 +81,20 @@ ${crown}
 ${eyes(mood, 82, 120, 92, 8.5)}
 <ellipse cx="68" cy="108" rx="9" ry="6" fill="#ffc9de" opacity=".85"/><ellipse cx="134" cy="108" rx="9" ry="6" fill="#ffc9de" opacity=".85"/>
 ${mouth(mood, 101, 112)}
-${mood === 'sleep' ? '<text x="150" y="48" font-size="26" font-weight="800" fill="#8f6fe8" class="zzz">z</text><text x="166" y="30" font-size="18" font-weight="800" fill="#8f6fe8" class="zzz">z</text>' : ''}
+${mood === 'sleep' ? '<text x="150" y="48" font-size="26" font-weight="800" fill="#8f6fe8" class="zzz">z</text><text x="166" y="30" font-size="18" font-weight="800" fill="#8f6fe8" class="zzz">z</text>' : ''}${accSvg(p, 'front')}
 </svg>`;
 }
-function dinoSvg(stage, mood){
+function dinoSvg(stage, mood, p){
   const st = stage || 0;
   const body = st >= 4 ? '#3fb37f' : '#5ec26a', dark = '#3f9a52', belly = '#d8f5c0';
   const glow = st >= 4 ? `<circle cx="100" cy="104" r="96" fill="url(#dgl)"/>` : '';
   const shell = st === 0 ? `<path d="M40 166 l14 -12 12 12 14 -12 12 12 14 -12 12 12 14 -12 14 12 v8 a60 26 0 0 1 -120 0z" fill="#fffdf2" stroke="#d8cfae" stroke-width="3" stroke-linejoin="round"/>` : '';
   const spikes = n => { let h = ''; const xs = [100, 82, 118, 66, 134]; for (let i = 0; i < n; i++){ const x = xs[i], y = 30 + Math.abs(x - 100) * 0.42; h += `<path d="M${x - 9} ${y + 10} L${x} ${y - 10} L${x + 9} ${y + 10}Z" fill="#ff922b" stroke="#e8590c" stroke-width="2.5" stroke-linejoin="round"/>`; } return h; };
-  const crown = st >= 4 ? `<path d="M78 28 l6 -12 8 10 8 -14 8 14 8 -10 6 12z" fill="#ffd43b" stroke="#e0a800" stroke-width="2" stroke-linejoin="round"/>` : '';
+  const hat = p && typeof Game !== 'undefined' && Game.wornItems(p).head;
+  const crown = st >= 4 && !hat ? `<path d="M78 28 l6 -12 8 10 8 -14 8 14 8 -10 6 12z" fill="#ffd43b" stroke="#e0a800" stroke-width="2" stroke-linejoin="round"/>` : '';
   const stripes = st >= 3 ? `<path d="M64 132 q6 6 0 14 M136 132 q-6 6 0 14" stroke="${dark}" stroke-width="5" stroke-linecap="round" fill="none"/>` : '';
   return `<svg class="mascot-svg" viewBox="0 0 200 200"><defs><radialGradient id="dgl"><stop offset="0" stop-color="#ffe8a3" stop-opacity=".9"/><stop offset="1" stop-color="#ffe8a3" stop-opacity="0"/></radialGradient></defs>
-${glow}
+${glow}${accSvg(p, 'back')}
 <path d="M142 156 C172 150 190 132 186 118 C196 142 180 178 138 180Z" fill="${body}" stroke="${dark}" stroke-width="3" stroke-linejoin="round"/>
 <ellipse cx="100" cy="148" rx="48" ry="42" fill="${body}" stroke="${dark}" stroke-width="3"/>
 <ellipse cx="100" cy="154" rx="29" ry="30" fill="${belly}"/>
@@ -76,14 +112,14 @@ ${eyes(mood, 80, 120, 72, 9)}
 ${mouth(mood, 100, 104)}
 ${mood !== 'sleep' && mood !== 'think' ? '<path d="M89 106 l3 6 3 -5z" fill="#fff"/><path d="M105 107 l3 5 3 -6z" fill="#fff"/>' : ''}
 ${shell}
-${mood === 'sleep' ? '<text x="152" y="44" font-size="26" font-weight="800" fill="#3f9a52" class="zzz">z</text><text x="168" y="26" font-size="18" font-weight="800" fill="#3f9a52" class="zzz">z</text>' : ''}
+${mood === 'sleep' ? '<text x="152" y="44" font-size="26" font-weight="800" fill="#3f9a52" class="zzz">z</text><text x="168" y="26" font-size="18" font-weight="800" fill="#3f9a52" class="zzz">z</text>' : ''}${accSvg(p, 'front')}
 </svg>`;
 }
 /* mascotte complète : dessin + accessoires */
 function mascotHtml(p, mood, cls){
   const stage = Game.evo(p);
-  const svg = p.theme === 'licorne' ? unicornSvg(stage, mood || 'happy') : dinoSvg(stage, mood || 'happy');
-  return `<div class="mascot ${cls || ''} st${stage} ${mood || 'happy'}" data-theme="${p.theme}">${svg}${wornHtml(p)}</div>`;
+  const svg = p.theme === 'licorne' ? unicornSvg(stage, mood || 'happy', p) : dinoSvg(stage, mood || 'happy', p);
+  return `<div class="mascot ${cls || ''} st${stage} ${mood || 'happy'}" data-theme="${p.theme}">${svg}</div>`;
 }
 const mascotFace = theme => theme === 'licorne' ? '🦄' : '🦖';
 

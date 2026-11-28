@@ -46,14 +46,7 @@ svg{display:block}
 .mascot .wing{animation:flap 1.2s ease-in-out infinite;transform-origin:50% 66%}
 .mascot .zzz{animation:twinkle 2s ease-in-out infinite}
 .mascot.big{--ms:min(52vw,36vh,260px)}
-.acc{position:absolute;font-family:"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif;font-size:calc(var(--ms,120px)*.3);line-height:1;pointer-events:none;animation:bobm 3s ease-in-out infinite}
-.acc-head{left:50%;top:-6%;transform:translateX(-50%)}
-.acc-ear{left:66%;top:8%}
-.acc-eyes{left:50%;top:30%;transform:translateX(-50%);font-size:calc(var(--ms,120px)*.36)}
-.acc-neck{left:50%;top:60%;transform:translateX(-50%);font-size:calc(var(--ms,120px)*.26)}
-.acc-hand{left:-4%;top:52%}
-.acc-back{right:-10%;top:4%}
-.mascot[data-theme="dino"] .acc-eyes{top:24%}.mascot[data-theme="dino"] .acc-head{top:-10%}
+.mascot .acc{pointer-events:none}
 @keyframes bob{0%,100%{transform:translateY(0) scale(var(--scale,1))}50%{transform:translateY(-3%) scale(var(--scale,1))}}
 @keyframes bobm{0%,100%{margin-top:0}50%{margin-top:-3%}}
 @keyframes jump{0%,100%{transform:translateY(0) scale(var(--scale,1))}40%{transform:translateY(-12%) scale(var(--scale,1))}60%{transform:translateY(-10%) scale(var(--scale,1))}}
@@ -283,6 +276,7 @@ svg{display:block}
 .card.miss{background:#eceaf3;box-shadow:inset 0 0 0 3px #dedbe9}.card.miss .em{filter:brightness(0) opacity(.14)}
 .card .cnt{position:absolute;right:3px;top:3px;font-size:11px;font-weight:900;background:var(--pri);color:#fff;border-radius:9px;padding:0 5px}
 .shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.shopgrid .item{position:relative}.shopgrid .swap{position:absolute;top:4px;right:6px;font-size:15px;line-height:1;background:#fff3bf;border-radius:10px;padding:2px 5px;box-shadow:0 1px 3px #0002}
 .item{background:#fff;border-radius:22px;padding:10px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 4px 0 rgba(0,0,0,.1);font-size:44px;border:4px solid transparent}
 .item .prix{font-size:16px;font-weight:900;display:flex;gap:3px;align-items:center}
 .item.own{border-color:var(--soft)}.item.on{border-color:var(--ok);background:#ebfbee}

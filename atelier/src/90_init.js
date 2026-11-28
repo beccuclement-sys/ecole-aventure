@@ -81,6 +81,18 @@ EA.runTests = function(){
       assert(Game.deposit(p, 20) === 20 && p.bank === 20, 'dépôt'); EA.debug.dayOffset += 1; p.bankDay = addDays(dayKey(), -1);
       const g = Game.daily(p); assert(g.grow >= 1 && p.bank > 20, 'la tirelire ne grandit pas');
     });
+    T('équipements : un seul objet par emplacement, dessiné dans la mascotte', () => {
+      ['ami', 'bas'].forEach(id => {
+        const p = mk(id), slots = ['head', 'eyes', 'neck', 'hand', 'back'];
+        assert(SHOP[id].every(it => slots.includes(it.at)), 'emplacement inconnu');
+        SHOP[id].forEach(it => { p.owned.push(it.id); Game.wear(p, it, true); });
+        const by = Game.wornItems(p); assert(Object.keys(by).length === p.worn.length && p.worn.length <= 5, 'deux objets au même emplacement');
+        p.worn.push(SHOP[id].find(it => it.at === 'head' && it.id !== by.head.id).id);      // comme après une synchronisation
+        const h = mascotHtml(p, 'happy'), n = (h.match(/class="acc /g) || []).length;
+        assert(n === Object.keys(Game.wornItems(p)).length, 'objets dessinés en trop : ' + n);
+        assert(h.indexOf('class="acc acc-back') < h.indexOf('<ellipse cx="100" cy="1'), 'objet de dos devant le corps');
+      });
+    });
     T('synchronisation : fusion sans perte entre deux appareils', () => {
       const A = newState(), B = newState(); A.deviceId = 'dA'; B.deviceId = 'dB';
       const keepDev = S; S = A; const pa = A.profiles[1]; Game.complete(pa, Game.node(pa, 0), { ok: 6, total: 6 }); Engine.record(pa, 'b_lettres', true, 'z', 1); touch(pa);
