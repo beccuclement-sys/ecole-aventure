@@ -100,6 +100,16 @@ EA.runTests = function(){
         assert(t.length === a.answer.length && t.some((x, i) => x.k !== a.answer[i]), 'déjà dans le bon ordre : ' + sk.id);
       } }); });
     });
+    T('cartes : chacune apprend quelque chose, et pas seulement des animaux', () => {
+      ['ami', 'bas'].forEach(id => {
+        const p = mk(id), all = Game.allCards(p);
+        assert(all.length >= 49, id + ' : trop peu de cartes (' + all.length + ')');
+        all.forEach(c => { assert(c.w && c.w.e && c.w.nom, 'carte sans image ou sans nom : ' + c.id); assert(c.fact && /[.!?]$/.test(c.fact), 'carte sans phrase à apprendre : ' + c.id); });
+        assert(all.filter(c => !(c.w.tags || []).includes('animal')).length >= 14, id + ' : presque que des animaux');
+      });
+      const st = JSON.parse(JSON.stringify(newState())); st.profiles.forEach(x => { delete x.settings.arcV; }); st.profiles[0].settings.arcade = 3; st.profiles[1].settings.arcade = 2;
+      const m = migrate(st); assert(m.profiles[0].settings.arcade === 5, 'jeton d’arcade : ancien réglage non espacé'); assert(m.profiles[1].settings.arcade === 2, 'jeton d’arcade : réglage choisi par le parent écrasé');
+    });
     T('synchronisation : fusion sans perte entre deux appareils', () => {
       const A = newState(), B = newState(); A.deviceId = 'dA'; B.deviceId = 'dB';
       const keepDev = S; S = A; const pa = A.profiles[1]; Game.complete(pa, Game.node(pa, 0), { ok: 6, total: 6 }); Engine.record(pa, 'b_lettres', true, 'z', 1); touch(pa);
@@ -110,9 +120,10 @@ EA.runTests = function(){
       assert(pm.skills.b_lettres && pm.skills.b_lettres.n === 1, 'compétence perdue');
       assert(pm.coins === pa.coins + (40 - SHOP.bas[0].prix), 'pièces : ' + pm.coins + ' au lieu de ' + (pa.coins + 40 - SHOP.bas[0].prix));
     });
-    T('arcade : un jeton tous les 3 exercices réussis, un seul jeton à la fois, une partie par jeton', () => {
+    T('arcade : un jeton tous les 5 exercices réussis, un seul jeton à la fois, une partie par jeton', () => {
       const p = mk('ami'); assert(!Arc.canPlay(p) && Arc.blocked(p) === 'none', 'jeton au départ');
-      assert(!Arc.earn(p) && !Arc.earn(p) && Arc.earn(p) && p.arc.tok === 1 && p.arc.prog === 0, 'pas de jeton après 3 réussites');
+      assert(p.settings.arcade === 5, 'réglage par défaut : un jeton tous les 5 exercices');
+      assert(!Arc.earn(p) && !Arc.earn(p) && !Arc.earn(p) && !Arc.earn(p) && Arc.earn(p) && p.arc.tok === 1 && p.arc.prog === 0, 'pas de jeton après 5 réussites');
       for (let i = 0; i < 30; i++) Arc.earn(p); assert(p.arc.tok === 1, 'plus d’un jeton en poche : ' + p.arc.tok);
       assert(Arc.spend(p) && p.arc.tok === 0 && !Arc.canPlay(p) && !Arc.spend(p), 'on a pu rejouer sans nouveau jeton');
       p.arc.tok = 3; assert(Arc.st(p).tok === 1, 'anciens jetons en réserve non ramenés à un');

@@ -4,7 +4,7 @@
    collecte des phrases à enregistrer et les tests de contenu)
    ═════════════════════════════════════════════════════════════ */
 'use strict';
-const APP_VERSION = '4.4.2';   /* ECOLE_AVENTURE_OTA_OK : repère du canal de déploiement (voir DEPLOY.md du dépôt) */
+const APP_VERSION = '4.5.0';   /* ECOLE_AVENTURE_OTA_OK : repère du canal de déploiement (voir DEPLOY.md du dépôt) */
 const EA = {};                       // espace de noms pour tests / débogage
 const IS_BROWSER = typeof document !== 'undefined';
 
@@ -80,7 +80,7 @@ function newProfile(f){
     gift: { day:'', streak:0, best:0, shield:1 },
     stats: { missions:0, acts:0, ok:0, ms:0, days:{} },
     today: { day:'', missions:0 },
-    settings: { actsPerMission: f.band === 'A' ? 4 : 6, breakAfter: 4, upper: false, off: [], arcade: 3, arcDay: 0 },   // arcade : un jeton tous les N exercices réussis (0 = désactivé)
+    settings: { actsPerMission: f.band === 'A' ? 4 : 6, breakAfter: 4, upper: false, off: [], arcade: 5, arcDay: 0, arcV: 2 },   // arcade : un jeton tous les N exercices réussis (0 = désactivé)
     arc: { tok:0, prog:0, best:0, plays:0, lvl:1, seen:0, last:'', day:'', dayN:0, g:{} },   // jeu d'arcade : jetons, jauge, record, niveau de jeu
     intro: false,
     touched: 0,
@@ -126,6 +126,8 @@ function migrate(s){
     if (!p){ p = newProfile(f); s.profiles.push(p); }
     const d = newProfile(f);
     Object.keys(d).forEach(k => { if (p[k] === undefined || p[k] === null) p[k] = d[k]; });
+    // 4.5.0 : jeton d'arcade moins fréquent (demande de Clément du 29/11) — l'ancien réglage par défaut (3) passe à 5, une seule fois
+    if (p.settings && typeof p.settings === 'object' && !(p.settings.arcV >= 2)){ if (Number(p.settings.arcade) === 3) p.settings.arcade = 5; p.settings.arcV = 2; }
     ['gift', 'stats', 'today', 'settings', 'arc'].forEach(k => {
       if (typeof p[k] !== 'object' || Array.isArray(p[k])) p[k] = d[k];
       Object.keys(d[k]).forEach(j => { if (p[k][j] === undefined || p[k][j] === null) p[k][j] = d[k][j]; });

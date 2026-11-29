@@ -182,6 +182,30 @@ const VOCAB_LIST = VOCAB_SRC.trim().split('\n').map(line => {
   return w;
 });
 const V = id => { const w = VOCAB[id]; if (!w) throw new Error('mot inconnu : ' + id); return w; };
+/* CARTES de l'album qui ne sont pas des mots d'exercice (personnages d'histoire, culture générale).
+   Table à part : ces images n'apparaissent JAMAIS dans un exercice. Même règle : l'image et le nom dit vont ensemble.
+   Format : id | émoji | nom dit */
+const CARD_SRC = `
+tour_eiffel|🗼|la tour Eiffel
+chevalier|🛡️|le chevalier
+pompier|🚒|le pompier
+docteur|🩺|le docteur
+terre|🌍|la Terre
+violon|🎻|le violon
+colomb|⛵|Christophe Colomb
+vinci|🎨|Léonard de Vinci
+pasteur|💉|Louis Pasteur
+edison|💡|Thomas Edison
+boussole|🧭|la boussole
+petit_prince|✈️|Le Petit Prince
+jeanne|🚩|Jeanne d’Arc
+armstrong|👨‍🚀|Neil Armstrong
+mozart|🎼|Mozart
+curie|🔬|Marie Curie
+`;
+const CARD_VOCAB = {};
+CARD_SRC.trim().split('\n').forEach(line => { const [id, e, nom] = line.split('|'); CARD_VOCAB[id] = { id, e, nom, mot: nom, tags: ['carte'] }; });
+const CW = id => VOCAB[id] || CARD_VOCAB[id] || V(id);
 const byTag = (...tags) => VOCAB_LIST.filter(w => tags.every(t => t[0] === '!' ? !w.tags.includes(t.slice(1)) : w.tags.includes(t)));
 const hasTag = (w, t) => w.tags.includes(t);
 /* phrases construites sur un mot (toujours les mêmes → enregistrées une fois) */

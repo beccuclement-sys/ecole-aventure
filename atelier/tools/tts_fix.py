@@ -26,6 +26,7 @@ ACC_TXT = {'che': {'chœ', 'cheu', 'cheux', 'che'}}
 OVERRIDE = {
     'Comme dans sapin.': 'Comme dans le mot sapin.', 'Qui fait hou hou ?': 'Qui fait hou ! hou ! ?', 'Où est le hibou ?': 'Où est… le hibou ?',
     'I, comme île.': 'La lettre i, comme île.', 'Qui fait croa croa ?': 'Qui fait croix croix ?',
+    'Neil Armstrong': 'Nil Armstrong', 'Neil Armstrong a été le premier homme à marcher sur la lune.': 'Nil Armstrong a été le premier homme à marcher sur la lune.',
 }
 # autres graphies à essayer (même son) quand la voix ou la découpe rate
 ALT = {
