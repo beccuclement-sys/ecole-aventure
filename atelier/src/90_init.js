@@ -93,6 +93,13 @@ EA.runTests = function(){
         assert(h.indexOf('class="acc acc-back') < h.indexOf('<ellipse cx="100" cy="1'), 'objet de dos devant le corps');
       });
     });
+    T('ranger dans l’ordre : les pièces ne sont jamais déjà rangées', () => {
+      SKILL_LIST.forEach(sk => { const p = mk(sk.band === 'A' ? 'ami' : 'bas'); [1, 2, 3].forEach(L => { for (let n = 0; n < 15; n++){
+        const a = sk.gen(L, p); if (!a || a.type !== 'order') return;
+        const t = mixTokens(a.tokens, a.answer, x => x.k);
+        assert(t.length === a.answer.length && t.some((x, i) => x.k !== a.answer[i]), 'déjà dans le bon ordre : ' + sk.id);
+      } }); });
+    });
     T('synchronisation : fusion sans perte entre deux appareils', () => {
       const A = newState(), B = newState(); A.deviceId = 'dA'; B.deviceId = 'dB';
       const keepDev = S; S = A; const pa = A.profiles[1]; Game.complete(pa, Game.node(pa, 0), { ok: 6, total: 6 }); Engine.record(pa, 'b_lettres', true, 'z', 1); touch(pa);

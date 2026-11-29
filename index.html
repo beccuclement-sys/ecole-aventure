@@ -442,7 +442,7 @@ textarea.io.idea{height:110px;font-size:16px;font-family:inherit;line-height:1.4
    collecte des phrases à enregistrer et les tests de contenu)
    ═════════════════════════════════════════════════════════════ */
 'use strict';
-const APP_VERSION = '4.4.1';   /* ECOLE_AVENTURE_OTA_OK : repère du canal de déploiement (voir DEPLOY.md du dépôt) */
+const APP_VERSION = '4.4.2';   /* ECOLE_AVENTURE_OTA_OK : repère du canal de déploiement (voir DEPLOY.md du dépôt) */
 const EA = {};                       // espace de noms pour tests / débogage
 const IS_BROWSER = typeof document !== 'undefined';
 
@@ -3586,7 +3586,13 @@ function slotGame(a, body, P, tokens, answer, keyOf, label){
   });
   draw(); body.appendChild(slots); body.appendChild(pool);
 }
-RENDER.order = function(a, body, P){ slotGame(a, body, P, a.tokens.map(t => Object.assign({}, t)), a.answer, t => t.k, t => t.h); };
+/* pièces à ranger : toujours mélangées, et jamais présentées déjà dans le bon ordre */
+function mixTokens(tokens, answer, keyOf){
+  let t = tokens.slice();
+  for (let n = 0; n < 30; n++){ t = shuffle(t); if (t.length < 2 || t.some((x, i) => keyOf(x) !== answer[i])) break; }
+  return t;
+}
+RENDER.order = function(a, body, P){ slotGame(a, body, P, mixTokens(a.tokens.map(t => Object.assign({}, t)), a.answer, t => t.k), a.answer, t => t.k, t => t.h); };
 RENDER.build = function(a, body, P){ slotGame(a, body, P, a.tiles.map(t => Object.assign({}, t)), a.answer, t => t.t, t => ltr(shown(t.t, P.p), a.letters ? '' : 'syl')); };
 
 /* le chemin : flèches (direct, puis programmé) */
@@ -4486,6 +4492,13 @@ EA.runTests = function(){
         assert(n === Object.keys(Game.wornItems(p)).length, 'objets dessinés en trop : ' + n);
         assert(h.indexOf('class="acc acc-back') < h.indexOf('<ellipse cx="100" cy="1'), 'objet de dos devant le corps');
       });
+    });
+    T('ranger dans l’ordre : les pièces ne sont jamais déjà rangées', () => {
+      SKILL_LIST.forEach(sk => { const p = mk(sk.band === 'A' ? 'ami' : 'bas'); [1, 2, 3].forEach(L => { for (let n = 0; n < 15; n++){
+        const a = sk.gen(L, p); if (!a || a.type !== 'order') return;
+        const t = mixTokens(a.tokens, a.answer, x => x.k);
+        assert(t.length === a.answer.length && t.some((x, i) => x.k !== a.answer[i]), 'déjà dans le bon ordre : ' + sk.id);
+      } }); });
     });
     T('synchronisation : fusion sans perte entre deux appareils', () => {
       const A = newState(), B = newState(); A.deviceId = 'dA'; B.deviceId = 'dB';

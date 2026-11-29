@@ -307,7 +307,13 @@ function slotGame(a, body, P, tokens, answer, keyOf, label){
   });
   draw(); body.appendChild(slots); body.appendChild(pool);
 }
-RENDER.order = function(a, body, P){ slotGame(a, body, P, a.tokens.map(t => Object.assign({}, t)), a.answer, t => t.k, t => t.h); };
+/* pièces à ranger : toujours mélangées, et jamais présentées déjà dans le bon ordre */
+function mixTokens(tokens, answer, keyOf){
+  let t = tokens.slice();
+  for (let n = 0; n < 30; n++){ t = shuffle(t); if (t.length < 2 || t.some((x, i) => keyOf(x) !== answer[i])) break; }
+  return t;
+}
+RENDER.order = function(a, body, P){ slotGame(a, body, P, mixTokens(a.tokens.map(t => Object.assign({}, t)), a.answer, t => t.k), a.answer, t => t.k, t => t.h); };
 RENDER.build = function(a, body, P){ slotGame(a, body, P, a.tiles.map(t => Object.assign({}, t)), a.answer, t => t.t, t => ltr(shown(t.t, P.p), a.letters ? '' : 'syl')); };
 
 /* le chemin : flèches (direct, puis programmé) */
